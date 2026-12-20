@@ -21,10 +21,23 @@ import {
   type RowSelectionState,
   type SortingState,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ChevronsUpDown, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUpDown,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -104,7 +117,7 @@ export function PenggunaTable({ currentUserId }: { currentUserId: string }) {
             <input
               type="checkbox"
               aria-label="Pilih semua di halaman ini"
-              className="size-4 accent-current"
+              className="size-4 cursor-pointer accent-primary"
               checked={table.getIsAllPageRowsSelected()}
               ref={(el) => {
                 if (el) el.indeterminate = table.getIsSomePageRowsSelected() && !table.getIsAllPageRowsSelected();
@@ -116,7 +129,7 @@ export function PenggunaTable({ currentUserId }: { currentUserId: string }) {
             <input
               type="checkbox"
               aria-label={`Pilih ${row.original.name}`}
-              className="size-4 accent-current disabled:opacity-40"
+              className="size-4 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-40"
               checked={row.getIsSelected()}
               disabled={!row.getCanSelect()}
               onClick={row.getToggleSelectedHandler()}
@@ -152,10 +165,10 @@ export function PenggunaTable({ currentUserId }: { currentUserId: string }) {
             const pengguna = row.original;
             const diriSendiri = pengguna.id === currentUserId;
             return (
-              <div className="flex justify-end gap-1">
+              <div className="flex justify-end gap-0.5">
                 <Button
                   variant="ghost"
-                  size="icon"
+                  size="icon-sm"
                   aria-label={`Ubah ${pengguna.name}`}
                   title="Ubah"
                   onClick={() => setDialogForm({ mode: "ubah", pengguna })}
@@ -164,8 +177,8 @@ export function PenggunaTable({ currentUserId }: { currentUserId: string }) {
                 </Button>
                 <Button
                   variant="ghost"
-                  size="icon"
-                  className="text-destructive hover:text-destructive"
+                  size="icon-sm"
+                  className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   aria-label={`Hapus ${pengguna.name}`}
                   title={diriSendiri ? "Tidak dapat menghapus akun Anda sendiri" : "Hapus"}
                   disabled={diriSendiri}
@@ -200,16 +213,24 @@ export function PenggunaTable({ currentUserId }: { currentUserId: string }) {
 
   const selectedIds = table.getSelectedRowIds();
 
+  const totalRows = table.getFilteredRowModel().rows.length;
+
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          value={globalFilter}
-          onChange={(e) => setGlobalFilter(e.target.value)}
-          placeholder="Cari nama atau email…"
-          className="w-64"
-          aria-label="Cari pengguna"
-        />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={globalFilter}
+            onChange={(e) => {
+              setGlobalFilter(e.target.value);
+              setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+            }}
+            placeholder="Cari nama atau email…"
+            className="pl-9"
+            aria-label="Cari pengguna"
+          />
+        </div>
         {selectedIds.length > 0 && (
           <Button
             variant="destructive"
@@ -225,23 +246,23 @@ export function PenggunaTable({ currentUserId }: { currentUserId: string }) {
             Hapus {selectedIds.length} terpilih
           </Button>
         )}
-        <Button className="ml-auto" size="sm" onClick={() => setDialogForm({ mode: "baru" })}>
+        <Button className="sm:ml-auto" onClick={() => setDialogForm({ mode: "baru" })}>
           <Plus />
           Tambah Pengguna
         </Button>
       </div>
 
-      <div className="rounded-lg border bg-card">
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
-              <TableRow key={group.id}>
+              <TableRow key={group.id} className="hover:bg-transparent">
                 {group.headers.map((header) => (
                   <TableHead key={header.id}>
                     {header.isPlaceholder ? null : header.column.getCanSort() ? (
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1 hover:text-foreground"
+                        className="inline-flex items-center gap-1.5 uppercase transition-colors hover:text-foreground"
                         onClick={header.column.getToggleSortingHandler()}
                       >
                         <table.FlexRender header={header} />
@@ -264,20 +285,26 @@ export function PenggunaTable({ currentUserId }: { currentUserId: string }) {
           <TableBody>
             {query.isPending ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                  Memuat pengguna…
+                <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="size-4 animate-spin" />
+                    Memuat pengguna…
+                  </span>
                 </TableCell>
               </TableRow>
             ) : query.isError ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-destructive">
+                <TableCell colSpan={6} className="py-12 text-center text-destructive">
                   {query.error.message}
                 </TableCell>
               </TableRow>
             ) : table.getRowModel().rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                  Tidak ada pengguna yang cocok.
+                <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">
+                  <div className="flex flex-col items-center gap-2">
+                    <Users className="size-6 opacity-50" />
+                    Tidak ada pengguna yang cocok.
+                  </div>
                 </TableCell>
               </TableRow>
             ) : (
@@ -293,23 +320,26 @@ export function PenggunaTable({ currentUserId }: { currentUserId: string }) {
             )}
           </TableBody>
         </Table>
-      </div>
+      </Card>
 
-      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
         <span>
-          {selectedIds.length} dari {table.getFilteredRowModel().rows.length} pengguna terpilih
+          {selectedIds.length > 0
+            ? `${selectedIds.length} dari ${totalRows} pengguna dipilih`
+            : `${totalRows} pengguna`}
         </span>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"
             disabled={!table.getCanPreviousPage()}
             onClick={() => table.previousPage()}
           >
+            <ChevronLeft />
             Sebelumnya
           </Button>
-          <span>
-            Halaman {table.state.pagination.pageIndex + 1} dari {Math.max(table.getPageCount(), 1)}
+          <span className="px-1 tabular-nums">
+            Hal. {table.state.pagination.pageIndex + 1} / {Math.max(table.getPageCount(), 1)}
           </span>
           <Button
             variant="outline"
@@ -318,6 +348,7 @@ export function PenggunaTable({ currentUserId }: { currentUserId: string }) {
             onClick={() => table.nextPage()}
           >
             Berikutnya
+            <ChevronRight />
           </Button>
         </div>
       </div>

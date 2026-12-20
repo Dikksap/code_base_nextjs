@@ -1,15 +1,11 @@
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ArrowLeftRight, History } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { productLabel } from "@/domain/rs";
-import { CancelButton } from "@/features/mes/cancel-button";
-import { fmtDate } from "@/features/mes/form-ui";
+import {
+  PerpindahanHistoryTable,
+  type PerpindahanRowView,
+} from "@/features/mes/mes-tables";
 import { PerpindahanForm } from "@/features/mes/perpindahan-form";
 import {
   loadSnapshotDb,
@@ -34,17 +30,27 @@ export default async function PerpindahanPage({
   for (const p of S.products) productLabels[p.id] = productLabel(S, p.id);
   const processNames: Record<string, string> = {};
   for (const p of S.processes) processNames[p.id] = p.name;
-  const recent = [...S.mov].reverse().slice(0, 30);
+  const recent: PerpindahanRowView[] = [...S.mov]
+    .reverse()
+    .slice(0, 30)
+    .map((r) => ({
+      id: r.id,
+      timestamp: r.timestamp.toISOString(),
+      poId: r.poId,
+      flow: `${processName(S, r.fromProcess)} → ${processName(S, r.toProcess)}`,
+      type: r.type,
+      refId: r.refId,
+      qty: r.qty,
+      status: r.status,
+    }));
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-10">
-      <header>
-        <h1 className="text-3xl font-bold">Perpindahan</h1>
-        <p className="opacity-70">
-          Alur ditentukan referensi: NORMAL ke proses berikutnya, REWORK ke
-          P10, RETURN dari Rework kembali ke QC 1 (otomatis menutup rework).
-        </p>
-      </header>
+    <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 lg:px-8">
+      <PageHeader
+        icon={ArrowLeftRight}
+        title="Perpindahan"
+        description="Alur ditentukan referensi: NORMAL ke proses berikutnya, REWORK ke P10, RETURN dari Rework kembali ke QC 1 (otomatis menutup rework)."
+      />
 
       <PerpindahanForm
         pos={pos}
@@ -56,46 +62,18 @@ export default async function PerpindahanPage({
       />
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Perpindahan Terakhir</h2>
+        <div className="flex items-center gap-2">
+          <History className="size-5 text-muted-foreground" />
+          <h2 className="text-lg font-semibold tracking-tight">Perpindahan Terakhir</h2>
+        </div>
         {recent.length === 0 ? (
-          <p className="text-sm opacity-70">Belum ada perpindahan.</p>
+          <EmptyState
+            icon={History}
+            title="Belum ada perpindahan"
+            description="Transaksi perpindahan yang tersimpan akan tampil di sini."
+          />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Waktu</TableHead>
-                <TableHead>PO</TableHead>
-                <TableHead>Alur</TableHead>
-                <TableHead>Jenis</TableHead>
-                <TableHead>Ref</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recent.map((r) => (
-                <TableRow key={r.id} className={r.status === "VOID" ? "opacity-60" : undefined}>
-                  <TableCell className="font-mono text-xs">{r.id}</TableCell>
-                  <TableCell>{fmtDate(r.timestamp)}</TableCell>
-                  <TableCell>{r.poId}</TableCell>
-                  <TableCell>
-                    {processName(S, r.fromProcess)} → {processName(S, r.toProcess)}
-                  </TableCell>
-                  <TableCell>{r.type}</TableCell>
-                  <TableCell className="font-mono text-xs">{r.refId}</TableCell>
-                  <TableCell className="text-right">{r.qty}</TableCell>
-                  <TableCell>
-                    <Badge variant={r.status === "AKTIF" ? "outline" : "destructive"}>{r.status}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    {r.status === "AKTIF" ? <CancelButton kind="mov" recordId={r.id} /> : null}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <PerpindahanHistoryTable rows={recent} />
         )}
       </section>
     </main>

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Ban, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,13 +51,15 @@ export function CancelButton({
     <>
       <Button
         type="button"
-        variant="destructive"
+        variant="outline"
         size="sm"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
         onClick={() => {
           setErrors([]);
           setOpen(true);
         }}
       >
+        <Ban />
         Batalkan
       </Button>
       <Dialog open={open} onOpenChange={(o) => !o && setOpen(false)}>
@@ -95,6 +98,7 @@ export function CancelButton({
               onClick={submit}
               disabled={pending || !reason.trim()}
             >
+              {pending ? <Loader2 className="animate-spin" /> : null}
               {pending ? "Membatalkan…" : "Ya, batalkan"}
             </Button>
           </DialogFooter>

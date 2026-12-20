@@ -1,16 +1,14 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { History, RotateCcw, Wrench } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { rsOpen, rsStatus } from "@/domain/rs";
-import { CancelButton } from "@/features/mes/cancel-button";
-import { fmtDate } from "@/features/mes/form-ui";
+import {
+  RsLogTable,
+  RshHistoryTable,
+  type RsLogRowView,
+  type RshRowView,
+} from "@/features/mes/mes-tables";
 import { PenangananForm } from "@/features/mes/penanganan-form";
 import {
   loadSnapshotDb,
@@ -32,22 +30,56 @@ export default async function ReworkPage() {
     reason: row.reason,
     handling: row.handling,
   }));
-  const recentRs = [...S.rs].reverse().slice(0, 30);
-  const recentRsh = [...S.rsh].reverse().slice(0, 30);
+  const recentRs: RsLogRowView[] = [...S.rs]
+    .reverse()
+    .slice(0, 30)
+    .map((r) => {
+      const st = rsStatus(S, r);
+      return {
+        id: r.id,
+        kind: r.kind,
+        stagePo: `${r.stage} • ${r.poId || "—"}`,
+        productLabel: r.productLabel,
+        reason: r.reason,
+        handling: r.handling,
+        done: st.done,
+        qty: r.qty,
+        progressStatus: st.status,
+        status: r.status,
+      };
+    });
+  const recentRsh: RshRowView[] = [...S.rsh]
+    .reverse()
+    .slice(0, 30)
+    .map((r) => ({
+      id: r.id,
+      timestamp: r.timestamp.toISOString(),
+      rsId: r.rsId,
+      qtyDone: r.qtyDone,
+      result: r.result,
+      refMovementId: r.refMovementId,
+      status: r.status,
+    }));
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-10">
-      <header>
-        <h1 className="text-3xl font-bold">Rework &amp; Scrap</h1>
-        <p className="opacity-70">
-          Scrap ditutup lewat penanganan di sini. Rework selesai otomatis
-          saat unitnya dikembalikan ke QC 1 lewat{" "}
-          <Link href="/mes/perpindahan" className="underline underline-offset-4">
-            Input Perpindahan (RETURN)
-          </Link>
-          .
-        </p>
-      </header>
+    <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 lg:px-8">
+      <PageHeader
+        icon={RotateCcw}
+        title="Rework & Scrap"
+        description={
+          <>
+            Scrap ditutup lewat penanganan di sini. Rework selesai otomatis
+            saat unitnya dikembalikan ke QC 1 lewat{" "}
+            <Link
+              href="/mes/perpindahan"
+              className="font-medium text-primary underline underline-offset-4"
+            >
+              Input Perpindahan (RETURN)
+            </Link>
+            .
+          </>
+        }
+      />
 
       <PenangananForm
         openScrap={openScrap}
@@ -56,93 +88,34 @@ export default async function ReworkPage() {
       />
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Log Rework/Scrap Terakhir</h2>
+        <div className="flex items-center gap-2">
+          <History className="size-5 text-muted-foreground" />
+          <h2 className="text-lg font-semibold tracking-tight">Log Rework/Scrap Terakhir</h2>
+        </div>
         {recentRs.length === 0 ? (
-          <p className="text-sm opacity-70">Belum ada log rework/scrap.</p>
+          <EmptyState
+            icon={History}
+            title="Belum ada log rework/scrap"
+            description="Log rework dan scrap dari transaksi produksi/QC akan tampil di sini."
+          />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Jenis</TableHead>
-                <TableHead>Tahap / PO</TableHead>
-                <TableHead>Alasan</TableHead>
-                <TableHead>Penanganan</TableHead>
-                <TableHead className="text-right">Progres</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recentRs.map((r) => {
-                const st = rsStatus(S, r);
-                return (
-                  <TableRow key={r.id} className={r.status === "VOID" ? "opacity-60" : undefined}>
-                    <TableCell className="font-mono text-xs">{r.id}</TableCell>
-                    <TableCell>
-                      <Badge variant={r.kind === "Scrap" ? "destructive" : "secondary"}>{r.kind}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      {r.stage} • {r.poId || "—"}
-                      <div className="text-xs opacity-70">{r.productLabel}</div>
-                    </TableCell>
-                    <TableCell>{r.reason}</TableCell>
-                    <TableCell>{r.handling}</TableCell>
-                    <TableCell className="text-right">
-                      {st.done}/{r.qty} ({st.status})
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={r.status === "AKTIF" ? "outline" : "destructive"}>{r.status}</Badge>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <RsLogTable rows={recentRs} />
         )}
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Riwayat Penanganan Terakhir</h2>
+        <div className="flex items-center gap-2">
+          <Wrench className="size-5 text-muted-foreground" />
+          <h2 className="text-lg font-semibold tracking-tight">Riwayat Penanganan Terakhir</h2>
+        </div>
         {recentRsh.length === 0 ? (
-          <p className="text-sm opacity-70">Belum ada riwayat penanganan.</p>
+          <EmptyState
+            icon={Wrench}
+            title="Belum ada riwayat penanganan"
+            description="Penanganan scrap yang tersimpan akan tampil di sini."
+          />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Waktu</TableHead>
-                <TableHead>RS</TableHead>
-                <TableHead className="text-right">Qty selesai</TableHead>
-                <TableHead>Hasil</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recentRsh.map((r) => (
-                <TableRow key={r.id} className={r.status === "VOID" ? "opacity-60" : undefined}>
-                  <TableCell className="font-mono text-xs">{r.id}</TableCell>
-                  <TableCell>{fmtDate(r.timestamp)}</TableCell>
-                  <TableCell className="font-mono text-xs">{r.rsId}</TableCell>
-                  <TableCell className="text-right">{r.qtyDone}</TableCell>
-                  <TableCell>
-                    {r.result}
-                    {r.refMovementId ? (
-                      <span className="block text-xs opacity-70">otomatis dari {r.refMovementId}</span>
-                    ) : null}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={r.status === "AKTIF" ? "outline" : "destructive"}>{r.status}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    {r.status === "AKTIF" && !r.refMovementId ? (
-                      <CancelButton kind="rsh" recordId={r.id} />
-                    ) : null}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <RshHistoryTable rows={recentRsh} />
         )}
       </section>
     </main>

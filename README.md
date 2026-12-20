@@ -101,6 +101,27 @@ master data khusus admin); logikanya di `src/features/mes/`.
 - **Seeder**: `npm run db:seed` membuat admin (`.env`) **dan** data dasar
   MES — proses P01–P10 serta pilihan alasan/penanganan dari
   `RS_DEFAULT` (`src/domain/config.ts`) ke `reason_option`.
+- **Data master dari Sheets**: `npm run db:import-master` (setelah
+  `db:seed`) memuat produk, pemetaan warna, proses, dan operator dari
+  `prisma/data/master.json`. Aman diulang (upsert, tidak menghapus), tetapi
+  menimpa perubahan di web pada ID yang sama. Transaksi lama belum diimpor.
+- **Impor dari .xlsx**: unduh Google Sheets sebagai `.xlsx` ke `sheet/`, lalu
+  `npm run db:import-all` (dry-run) dan `npm run db:import-all -- --commit`
+  (setelah `db:import-master`). Memuat PO, transaksi, stok bersama, downtime,
+  pengaturan jadwal, kapasitas, hari libur, data harian, dan catatan alasan.
+  Aman diulang; data dari sheet menimpa baris dengan ID sama, dan impor batal
+  bila ID itu sudah dipakai transaksi lain yang diinput di web. `LOG_AUDIT`
+  tidak diimpor.
+- **Jadwal & laporan**: hitungan murni di `src/domain/jadwal/` dan
+  `src/domain/laporan/`; halaman di `/mes/jadwal`, `/mes/realisasi`,
+  `/mes/selisih`, `/mes/riwayat-selisih`, `/mes/laporan`, `/mes/wip`,
+  `/mes/laporan-rework-scrap`, `/mes/data-harian`, `/mes/downtime`, dan
+  `/mes/pengaturan/*`.
+- **Input per tahap** (`/mes/input/*`): port `submitStage` di `src/domain/stage.ts`.
+  Buffing/Basecoat/Decal masuk stok bersama, Topcoat mengikat stok ke PO menurut
+  peringkat jadwal, Assembly membagi ke PO per ukuran. `/mes/stok-bersama` hanya
+  untuk melihat. Acuan paritas direkam dari `sheet/code.gs` asli:
+  `TZ=Asia/Jakarta node tests/fixtures/gen_golden_stage.mjs`.
 - **Uji paritas**: `npm test` (Vitest, tanpa database) di `tests/` —
   membandingkan ledger, validasi (4.000 kasus acak), dan rantai transaksi
   nyata dengan hasil Code.gs dari fixture golden.

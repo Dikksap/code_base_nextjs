@@ -2,13 +2,14 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2, Save, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { QC_PROC } from "@/domain/config";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { submitQcAction } from "./actions";
-import { ErrorList, Field, selectClass, textareaClass } from "./form-ui";
+import { ErrorList, Field, FormHeader, formCardClass, selectClass, textareaClass } from "./form-ui";
 import type { PoOption, QcCandidate } from "./queries";
 
 interface OperatorOption {
@@ -105,22 +106,26 @@ export function QcForm({
 
   if (!pos.length || !selectedPo) {
     return (
-      <p className="rounded-lg border border-current/20 p-6 text-sm opacity-70">
-        Belum ada PO Released/In Progress. Admin membuat dan me-release PO di
-        halaman Master.
-      </p>
+      <EmptyState
+        icon={ShieldCheck}
+        title="Belum ada PO aktif"
+        description="Belum ada PO Released/In Progress. Admin membuat dan me-release PO di halaman Master."
+      />
     );
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-lg border border-current/20 p-6">
-      <h2 className="text-lg font-semibold">Input QC</h2>
+    <form onSubmit={submit} className={formCardClass}>
+      <FormHeader
+        icon={ShieldCheck}
+        title="Input QC"
+        description={
+          stage === "QC 2"
+            ? "Qty Pass pada QC 2 otomatis menjadi Finished Goods (satu lot per QC)."
+            : "Periksa unit dari Topcoat atau hasil RETURN."
+        }
+      />
       <ErrorList errors={errors} />
-      {stage === "QC 2" && (
-        <p className="text-sm opacity-70">
-          Qty Pass pada QC 2 otomatis menjadi Finished Goods (satu lot per QC).
-        </p>
-      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="PO">
@@ -172,65 +177,66 @@ export function QcForm({
         <Field label="Tanggal (opsional)">
           <Input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
         </Field>
-        <Field label="Qty_Check" hint={candidate ? `Maksimum sisa referensi: ${candidate.remaining}` : undefined}>
+      </div>
+
+      <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Qty Check" hint={candidate ? `Maksimum sisa referensi: ${candidate.remaining}` : undefined}>
           <Input type="number" min={0} step={1} value={qtyCheck} onChange={(e) => setQtyCheck(e.target.value)} required />
         </Field>
-        <Field label="Qty_Pass">
+        <Field label="Qty Pass">
           <Input type="number" min={0} step={1} value={qtyPass} onChange={(e) => setQtyPass(e.target.value)} required />
         </Field>
-        <Field label="Qty_Rework">
+        <Field label="Qty Rework">
           <Input type="number" min={0} step={1} value={qtyRework} onChange={(e) => setQtyRework(e.target.value)} />
         </Field>
-        <Field label="Qty_Scrap">
+        <Field label="Qty Scrap">
           <Input type="number" min={0} step={1} value={qtyScrap} onChange={(e) => setQtyScrap(e.target.value)} />
         </Field>
       </div>
 
       {hasRework && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Alasan rework</Label>
+        <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 md:grid-cols-2">
+          <Field label="Alasan rework">
             <select className={selectClass} value={reworkReason} onChange={(e) => setReworkReason(e.target.value)}>
               <option value="">— Pilih alasan rework —</option>
               {reasons.REWORK_REASON.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
-          </div>
-          <div className="space-y-2">
-            <Label>Penanganan rework</Label>
+          </Field>
+          <Field label="Penanganan rework">
             <select className={selectClass} value={reworkHandling} onChange={(e) => setReworkHandling(e.target.value)}>
               <option value="">— Pilih penanganan —</option>
               {reasons.REWORK_HANDLING.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
-          </div>
+          </Field>
         </div>
       )}
       {hasScrap && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Alasan scrap</Label>
+        <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 md:grid-cols-2">
+          <Field label="Alasan scrap">
             <select className={selectClass} value={scrapReason} onChange={(e) => setScrapReason(e.target.value)}>
               <option value="">— Pilih alasan scrap —</option>
               {reasons.SCRAP_REASON.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
-          </div>
-          <div className="space-y-2">
-            <Label>Penanganan scrap</Label>
+          </Field>
+          <Field label="Penanganan scrap">
             <select className={selectClass} value={scrapHandling} onChange={(e) => setScrapHandling(e.target.value)}>
               <option value="">— Pilih rencana penanganan —</option>
               {reasons.SCRAP_HANDLING.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
-          </div>
+          </Field>
         </div>
       )}
 
-      <div className="space-y-2">
-        <Label>Keterangan</Label>
+      <Field label="Keterangan (opsional)">
         <textarea className={textareaClass} value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
-      </div>
+      </Field>
 
-      <Button type="submit" disabled={pending || !candidate}>
-        {pending ? "Menyimpan…" : "Simpan QC"}
-      </Button>
+      <div className="flex justify-end border-t pt-4">
+        <Button type="submit" disabled={pending || !candidate}>
+          {pending ? <Loader2 className="animate-spin" /> : <Save />}
+          {pending ? "Menyimpan…" : "Simpan QC"}
+        </Button>
+      </div>
     </form>
   );
 }

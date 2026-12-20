@@ -120,6 +120,9 @@ model ProductionOrder {
   target    Int
   status    PoStatus         @default(Draft)
   createdAt DateTime         @default(now()) @map("created_at")
+  /// "Prioritas atasan": angka kecil dikerjakan lebih dulu.
+  priority  Int?
+  deadline  DateTime?        @db.Date
   prod      ProductionEntry[]
   movements Movement[]
   qc        QcEntry[]
@@ -298,8 +301,90 @@ model Downtime {
   minutes   Int
   cause     String
   note      String   @default("")
+  /// ID dari sheet (DT-000001) agar impor aman diulang.
+  code      String?  @unique
+  machine   String   @default("")
+  startTime String   @default("") @map("start_time")
+  endTime   String   @default("") @map("end_time")
 
   @@map("downtime")
+}
+
+// ---------------------------------------------------------------------------
+// Jadwal, kapasitas, dan data harian
+// ---------------------------------------------------------------------------
+
+enum DayType {
+  HARI_PENUH
+  SABTU
+  LAINNYA
+}
+
+model ScheduleSetting {
+  id                 Int      @id @default(1)
+  startDate          DateTime @map("start_date") @db.Date
+  bufferWorkdays     Float    @map("buffer_workdays")
+  handoffWorkdays    Float    @map("handoff_workdays")
+  dryAfterBasecoat   Float    @map("dry_after_basecoat")
+  dryAfterTopcoat    Float    @map("dry_after_topcoat")
+  colorChangeMinutes Float    @map("color_change_minutes")
+  workHoursPerDay    Float    @map("work_hours_per_day")
+  overallYield       Float    @map("overall_yield")
+
+  @@map("schedule_setting")
+}
+
+model DivisionCapacity {
+  key               String @id // BUFFING, BASECOAT, DECAL_MOTIF, ...
+  legacyCapacity    Float  @map("legacy_capacity")
+  workers           Float?
+  minutesPerUnit    Float? @map("minutes_per_unit")
+  lossMinutesPerDay Float? @map("loss_minutes_per_day")
+  rejectPct         Float? @map("reject_pct")
+  waitHours         Float? @map("wait_hours")
+  knownCapacity     Float? @map("known_capacity")
+  note              String @default("")
+
+  @@map("division_capacity")
+}
+
+model CapacityFormSetting {
+  id                Int     @id @default(1)
+  useForm           Boolean @map("use_form")
+  effectiveHours    Float?  @map("effective_hours")
+  changeoverMinutes Float?  @map("changeover_minutes")
+
+  @@map("capacity_form_setting")
+}
+
+model Holiday {
+  date DateTime @id @db.Date
+  name String   @default("")
+
+  @@map("holiday")
+}
+
+model DailyCapacityLog {
+  id        Int      @id @default(autoincrement())
+  date      DateTime @db.Date
+  division  String
+  dayType   DayType  @map("day_type")
+  processed Int
+  ok        Int
+  note      String   @default("")
+
+  @@unique([date, division])
+  @@map("daily_capacity_log")
+}
+
+model VarianceNote {
+  id     Int      @id @default(autoincrement())
+  date   DateTime @db.Date
+  stage  String
+  reason String
+
+  @@unique([date, stage, reason])
+  @@map("variance_note")
 }
 
 model AuditLog {

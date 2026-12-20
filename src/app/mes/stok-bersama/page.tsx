@@ -1,4 +1,7 @@
-import { Badge } from "@/components/ui/badge";
+import { Boxes, History } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { Card } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -8,105 +11,90 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { poolStock, poolUnits } from "@/domain/pool";
-import { fmtDate } from "@/features/mes/form-ui";
-import { PoolForm } from "@/features/mes/pool-form";
-import {
-  colorsList,
-  loadSnapshotDb,
-} from "@/features/mes/queries";
+import { PoolHistoryTable, type PoolRowView } from "@/features/mes/mes-tables";
+import { byId } from "@/domain/util";
+import { loadSnapshotDb } from "@/features/mes/queries";
 
 export const metadata = { title: "Stok Bersama — MES" };
 
 export default async function StokBersamaPage() {
   const S = await loadSnapshotDb();
-  const [colors] = await Promise.all([colorsList()]);
   const pool = poolStock(S.pool);
-  const recent = [...S.pool].reverse().slice(0, 30);
+  const recent: PoolRowView[] = [...S.pool]
+    .reverse()
+    .slice(0, 30)
+    .map((r) => ({
+      id: r.id,
+      timestamp: r.timestamp.toISOString(),
+      stage: r.stage,
+      keyLabel: `${r.key || "—"}${r.baseCoat ? ` (${r.baseCoat})` : ""}`,
+      qtyInput: r.qtyInput,
+      qtyOk: r.qtyOk,
+      qtyScrap: r.qtyScrap,
+      operatorId: byId(S.operators, r.operatorId)?.name ?? r.operatorId,
+      status: r.status,
+    }));
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-10">
-      <header>
-        <h1 className="text-3xl font-bold">Stok Bersama</h1>
-        <p className="opacity-70">
-          Buffing/Basecoat/Decal yang belum atas nama PO; Topcoat terikat PO
-          lewat produksi P04. Saldo di bawah dihitung dari entri aktif.
-        </p>
-      </header>
-
-      <PoolForm
-        operators={S.operators.filter((o) => o.active)}
-        colors={colors}
+    <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 lg:px-8">
+      <PageHeader
+        icon={Boxes}
+        title="Stok Bersama"
+        description="Saldo dan riwayat Buffing, Basecoat, dan Decal yang belum atas nama PO. Input dilakukan lewat menu Input per Tahap."
       />
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Saldo Saat Ini</h2>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Kelompok</TableHead>
-              <TableHead className="text-right">Saldo</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow>
-              <TableCell>Buffing (belum dipakai Basecoat)</TableCell>
-              <TableCell className="text-right font-semibold">{pool.buf}</TableCell>
-            </TableRow>
-            {Object.entries(pool.cat).map(([k, v]) => (
-              <TableRow key={`cat-${k}`}>
-                <TableCell>Cat dasar “{k}”</TableCell>
-                <TableCell className="text-right font-semibold">{v}</TableCell>
-              </TableRow>
-            ))}
-            {Object.entries(pool.decal).map(([k, v]) => (
-              <TableRow key={`decal-${k}`}>
-                <TableCell>Decal “{k}”</TableCell>
-                <TableCell className="text-right font-semibold">{v}</TableCell>
-              </TableRow>
-            ))}
-            <TableRow>
-              <TableCell>Total unit stok bersama</TableCell>
-              <TableCell className="text-right font-semibold">{poolUnits(pool)}</TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </section>
-
-      <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Entri Terakhir</h2>
-        {recent.length === 0 ? (
-          <p className="text-sm opacity-70">Belum ada entri stok bersama.</p>
-        ) : (
+        <div className="flex items-center gap-2">
+          <Boxes className="size-5 text-muted-foreground" />
+          <h2 className="text-lg font-semibold tracking-tight">Saldo Saat Ini</h2>
+        </div>
+        <Card className="overflow-hidden">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Waktu</TableHead>
-                <TableHead>Tahap</TableHead>
-                <TableHead>Key / Cat dasar</TableHead>
-                <TableHead className="text-right">Input/OK/Scrap</TableHead>
-                <TableHead>Operator</TableHead>
-                <TableHead>Status</TableHead>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Kelompok</TableHead>
+                <TableHead className="text-right">Saldo</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {recent.map((r) => (
-                <TableRow key={r.id} className={r.status === "VOID" ? "opacity-60" : undefined}>
-                  <TableCell className="font-mono text-xs">{r.id}</TableCell>
-                  <TableCell>{fmtDate(r.timestamp)}</TableCell>
-                  <TableCell>{r.stage}</TableCell>
-                  <TableCell>{r.key || "—"}{r.baseCoat ? ` (${r.baseCoat})` : ""}</TableCell>
-                  <TableCell className="text-right">
-                    {r.qtyInput}/{r.qtyOk}/{r.qtyScrap}
-                  </TableCell>
-                  <TableCell>{r.operatorId}</TableCell>
-                  <TableCell>
-                    <Badge variant={r.status === "AKTIF" ? "outline" : "destructive"}>{r.status}</Badge>
-                  </TableCell>
+              <TableRow>
+                <TableCell>Buffing (belum dipakai Basecoat)</TableCell>
+                <TableCell className="text-right font-semibold tabular-nums">{pool.buf}</TableCell>
+              </TableRow>
+              {Object.entries(pool.cat).map(([k, v]) => (
+                <TableRow key={`cat-${k}`}>
+                  <TableCell>Cat dasar “{k}”</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{v}</TableCell>
                 </TableRow>
               ))}
+              {Object.entries(pool.decal).map(([k, v]) => (
+                <TableRow key={`decal-${k}`}>
+                  <TableCell>Decal “{k}”</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{v}</TableCell>
+                </TableRow>
+              ))}
+              <TableRow className="bg-muted/30 hover:bg-muted/30">
+                <TableCell className="font-medium">Total unit stok bersama</TableCell>
+                <TableCell className="text-right font-semibold tabular-nums">{poolUnits(pool)}</TableCell>
+              </TableRow>
             </TableBody>
           </Table>
+        </Card>
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <History className="size-5 text-muted-foreground" />
+          <h2 className="text-lg font-semibold tracking-tight">Entri Terakhir</h2>
+        </div>
+        {recent.length === 0 ? (
+          <EmptyState
+            icon={History}
+            title="Belum ada entri stok bersama"
+            description="Entri stok bersama yang tersimpan akan tampil di sini."
+          />
+        ) : (
+          <PoolHistoryTable rows={recent} />
         )}
       </section>
     </main>

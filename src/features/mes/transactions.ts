@@ -10,19 +10,18 @@ import type {
   QcInput,
 } from "@/domain/validate";
 import type { ReasonInput } from "@/domain/types";
-import { effectiveNow, nextId } from "@/domain/util";
+import { colorMap, runStage, type StageInput } from "@/domain/stage";
+import { nextId } from "@/domain/util";
 import { db } from "@/lib/db";
+import { scheduleRank } from "./rank";
 import {
   loadSnapshot,
   persistAudit,
   persistDelta,
 } from "./snapshot";
 import {
-  candidatePool,
   candidateShip,
-  validatePoolEntry,
   validateShipment,
-  type PoolInput,
   type ShipInput,
 } from "./validate-extras";
 
@@ -59,7 +58,7 @@ async function runEngineTx(
           await persistAudit(tx, eng.audit, actor);
         }
         return result;
-      });
+      }, { timeout: 30_000 });
     } catch (e) {
       if (isUniqueViolation(e) && attempt < 2) continue;
       throw e;
@@ -127,45 +126,19 @@ export async function submitShipmentTx(input: ShipInput, actor: string): Promise
   return fail(["Pengiriman gagal tersimpan setelah percobaan ulang. Coba lagi."]);
 }
 
-/** Entri stok bersama: validasi saldo pool, lalu insert + audit. */
-export async function submitPoolTx(
-  input: PoolInput & { tanggal?: string },
-  actor: string,
-): Promise<Result> {
-  const now = effectiveNow(new Date(), input.tanggal);
-  if (!now) return fail([`Tanggal tidak valid: ${input.tanggal}. Pilih tanggal dari kalender.`]);
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      return await db.$transaction(async (tx) => {
-        const S = await loadSnapshot(tx);
-        const v = validatePoolEntry(input, S, { now });
-        if (!v.ok) return fail(v.errors);
-        const id = nextId(ID_PREFIX.pool, S.pool);
-        const row = candidatePool(input, { now });
-        row.id = id;
-        await tx.sharedStock.create({
-          data: {
-            id: row.id, at: row.timestamp, stage: row.stage, key: row.key,
-            baseCoat: row.baseCoat, qtyInput: row.qtyInput, qtyOk: row.qtyOk,
-            qtyScrap: row.qtyScrap, operatorId: row.operatorId, note: row.note,
-            status: row.status,
-          },
-        });
-        await persistAudit(
-          tx,
-          [{
-            at: row.timestamp, action: "POOL", record: id,
-            reason: "Entri stok bersama",
-            detail: `Tahap=${row.stage}; Key=${row.key}; Input=${row.qtyInput}; OK=${row.qtyOk}; Scrap=${row.qtyScrap}`,
-          }],
-          actor,
-        );
-        return { ok: true, id, errors: [], message: `Tersimpan: ${id}` };
+/** Input satu tahap: stok bersama, produksi, perpindahan, dan log ditulis dalam satu transaksi. */
+export async function submitStageTx(input: StageInput, actor: string): Promise<Result> {
+  const [colors, rank] = await Promise.all([db.color.findMany(), scheduleRank()]);
+  const W = colorMap(colors);
+  return runEngineTx((eng) => {
+    const result = runStage(eng, W, input, rank);
+    const poolIds = eng.S.pool.map((r) => r.id);
+    if (result.ok && result.id && poolIds.includes(result.id)) {
+      eng.audit.push({
+        at: new Date(), action: "POOL", record: result.id, reason: `Input tahap ${input.proc}`,
+        detail: `Input=${input.qty}; Operator=${input.operatorId}`,
       });
-    } catch (e) {
-      if (isUniqueViolation(e) && attempt < 2) continue;
-      throw e;
     }
-  }
-  return fail(["Entri stok bersama gagal tersimpan setelah percobaan ulang. Coba lagi."]);
+    return result;
+  }, actor);
 }

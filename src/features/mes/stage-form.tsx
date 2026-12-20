@@ -1,0 +1,191 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Loader2, Save, TriangleAlert } from "lucide-react";
+import { toast } from "sonner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { StageOptions } from "@/domain/stage";
+import { submitStageAction } from "./actions";
+import { ErrorList, Field, formCardClass, selectClass, textareaClass } from "./form-ui";
+
+type Reasons = Record<"REWORK_REASON" | "REWORK_HANDLING" | "SCRAP_REASON" | "SCRAP_HANDLING", string[]>;
+
+const num = (s: string) => (s.trim() === "" ? 0 : Number(s));
+
+function Select({ label, value, onChange, placeholder, items }: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  items: { value: string; label: string }[];
+}) {
+  return (
+    <Field label={label}>
+      <select className={selectClass} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{placeholder}</option>
+        {items.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}
+      </select>
+    </Field>
+  );
+}
+
+const plain = (list: string[]) => list.map((x) => ({ value: x, label: x }));
+
+export function StageForm({ proc, options, reasons }: { proc: string; options: StageOptions; reasons: Reasons }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [errors, setErrors] = useState<string[]>([]);
+  const [success, setSuccess] = useState("");
+
+  const [operatorId, setOperatorId] = useState(options.operators.length === 1 ? options.operators[0]!.id : "");
+  const [pick, setPick] = useState("");
+  const [size, setSize] = useState("");
+  const [qty, setQty] = useState("");
+  const [rework, setRework] = useState("");
+  const [scrap, setScrap] = useState("");
+  const [reworkReason, setReworkReason] = useState("");
+  const [reworkHandling, setReworkHandling] = useState("");
+  const [scrapReason, setScrapReason] = useState("");
+  const [scrapHandling, setScrapHandling] = useState("");
+  const [note, setNote] = useState("");
+  const [tanggal, setTanggal] = useState("");
+
+  const choice = options.choices.find((c) => c.value === pick);
+  const sizes = options.sizes[pick] ?? [];
+  const chosenSize = sizes.length === 1 ? sizes[0]! : sizes.includes(size) ? size : "";
+  const rw = options.rework ? num(rework) : 0;
+  const sc = options.defects ? num(scrap) : 0;
+  const ok = num(qty) - rw - sc;
+
+  const available = options.pickLabel ? choice?.tersedia : options.sisa;
+  // Decal: scrap tidak mengurangi kebutuhan PO, jadi batasnya berlaku pada hasil OK (stok dicek server).
+  const limited = proc === "P03" ? ok : num(qty);
+  const over = available !== undefined && limited > available;
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrors([]);
+    setSuccess("");
+    startTransition(async () => {
+      const res = await submitStageAction({
+        proc,
+        operatorId,
+        pick: pick || undefined,
+        size: chosenSize || undefined,
+        qty: num(qty),
+        rework: rw,
+        scrap: sc,
+        note: note.trim() || undefined,
+        reworkReason: rw > 0 ? reworkReason : undefined,
+        reworkHandling: rw > 0 ? reworkHandling : undefined,
+        scrapReason: sc > 0 ? scrapReason : undefined,
+        scrapHandling: sc > 0 ? scrapHandling : undefined,
+        tanggal: tanggal || undefined,
+      });
+      if (res.ok) {
+        setSuccess(res.message ?? "Tersimpan.");
+        toast.success(`${options.title} tersimpan.`);
+        setQty(""); setRework(""); setScrap(""); setNote("");
+        setReworkReason(""); setReworkHandling("");
+        setScrapReason(""); setScrapHandling("");
+        router.refresh();
+      } else {
+        setErrors(res.errors);
+      }
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className={formCardClass}>
+      <ErrorList errors={errors} />
+      {success ? (
+        <Alert>
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+          <AlertDescription className="whitespace-pre-line">{success}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {options.info ? <p className="rounded-lg border bg-muted/30 p-3 text-sm">{options.info}</p> : null}
+      {options.tanpaMapping.length ? (
+        <Alert variant="warning">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          <AlertDescription>Warna ini belum ada di Master Warna: {options.tanpaMapping.join(", ")}</AlertDescription>
+        </Alert>
+      ) : null}
+      {options.pickLabel && !options.choices.length ? (
+        <Alert variant="warning">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          <AlertDescription>Belum ada PO aktif yang cocok. Buat Production Order dulu.</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Select
+          label="Operator" value={operatorId} onChange={setOperatorId} placeholder="— Pilih operator —"
+          items={options.operators.map((o) => ({ value: o.id, label: o.name }))}
+        />
+        <Field label="Tanggal (opsional)">
+          <Input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+        </Field>
+        {options.pickLabel ? (
+          <div className="md:col-span-2">
+            <Select
+              label={options.pickLabel} value={pick} onChange={setPick} placeholder="— Pilih —"
+              items={options.choices}
+            />
+          </div>
+        ) : null}
+        {options.size ? (
+          <Select label="Ukuran" value={chosenSize} onChange={setSize} placeholder="— Pilih ukuran —" items={plain(sizes)} />
+        ) : null}
+      </div>
+
+      <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-3">
+        <Field label="Jumlah dikerjakan (pcs)" hint={available === undefined ? undefined : `Tersedia: ${available} pcs`}>
+          <Input type="number" min={1} step={1} value={qty} onChange={(e) => setQty(e.target.value)} required />
+        </Field>
+        {options.rework ? (
+          <Field label="Rework (dikerjakan ulang)">
+            <Input type="number" min={0} step={1} value={rework} onChange={(e) => setRework(e.target.value)} />
+          </Field>
+        ) : null}
+        {options.defects ? (
+          <Field label="Scrap (dibuang)">
+            <Input type="number" min={0} step={1} value={scrap} onChange={(e) => setScrap(e.target.value)} />
+          </Field>
+        ) : null}
+        <p className="text-sm font-medium sm:col-span-3" aria-live="polite">
+          {ok < 0 ? "Rework + scrap melebihi jumlah dikerjakan." : `Hasil OK: ${ok}`}
+          {over ? <span className="block text-destructive">Melebihi yang tersedia ({available} pcs).</span> : null}
+        </p>
+      </div>
+
+      {rw > 0 ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          <Select label="Alasan rework" value={reworkReason} onChange={setReworkReason} placeholder="— Pilih alasan —" items={plain(reasons.REWORK_REASON)} />
+          <Select label="Penanganan rework" value={reworkHandling} onChange={setReworkHandling} placeholder="— Pilih penanganan —" items={plain(reasons.REWORK_HANDLING)} />
+        </div>
+      ) : null}
+      {sc > 0 ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          <Select label="Alasan scrap" value={scrapReason} onChange={setScrapReason} placeholder="— Pilih alasan —" items={plain(reasons.SCRAP_REASON)} />
+          <Select label="Penanganan scrap" value={scrapHandling} onChange={setScrapHandling} placeholder="— Pilih rencana penanganan —" items={plain(reasons.SCRAP_HANDLING)} />
+        </div>
+      ) : null}
+
+      <Field label="Keterangan (opsional)">
+        <textarea className={textareaClass} value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
+      </Field>
+
+      <div className="flex justify-end border-t pt-4">
+        <Button type="submit" disabled={pending || over || ok < 0}>
+          {pending ? <Loader2 className="animate-spin" /> : <Save />}
+          {pending ? "Menyimpan…" : "Simpan"}
+        </Button>
+      </div>
+    </form>
+  );
+}

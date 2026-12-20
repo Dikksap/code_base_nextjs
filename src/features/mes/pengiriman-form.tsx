@@ -2,12 +2,13 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2, Save, Truck } from "lucide-react";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { submitShipmentAction } from "./actions";
-import { ErrorList, Field, selectClass, textareaClass } from "./form-ui";
+import { ErrorList, Field, FormHeader, formCardClass, selectClass, textareaClass } from "./form-ui";
 import type { FgLot } from "./queries";
 
 interface OperatorOption {
@@ -60,16 +61,21 @@ export function PengirimanForm({
 
   if (!lots.length) {
     return (
-      <p className="rounded-lg border border-current/20 p-6 text-sm opacity-70">
-        Belum ada lot Finished Goods dengan sisa. Lot terbentuk otomatis dari
-        QC 2 Pass.
-      </p>
+      <EmptyState
+        icon={Truck}
+        title="Belum ada lot Finished Goods"
+        description="Belum ada lot Finished Goods dengan sisa. Lot terbentuk otomatis dari QC 2 Pass."
+      />
     );
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-lg border border-current/20 p-6">
-      <h2 className="text-lg font-semibold">Input Pengiriman</h2>
+    <form onSubmit={submit} className={formCardClass}>
+      <FormHeader
+        icon={Truck}
+        title="Input Pengiriman"
+        description="Catat pengiriman parsial dari lot Finished Goods."
+      />
       <ErrorList errors={errors} />
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -101,14 +107,16 @@ export function PengirimanForm({
         </Field>
       </div>
 
-      <div className="space-y-2">
-        <Label>Keterangan</Label>
+      <Field label="Keterangan (opsional)">
         <textarea className={textareaClass} value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
-      </div>
+      </Field>
 
-      <Button type="submit" disabled={pending || !lot}>
-        {pending ? "Menyimpan…" : "Simpan Pengiriman"}
-      </Button>
+      <div className="flex justify-end border-t pt-4">
+        <Button type="submit" disabled={pending || !lot}>
+          {pending ? <Loader2 className="animate-spin" /> : <Save />}
+          {pending ? "Menyimpan…" : "Simpan Pengiriman"}
+        </Button>
+      </div>
     </form>
   );
 }

@@ -1,14 +1,7 @@
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { CancelButton } from "@/features/mes/cancel-button";
-import { fmtDate } from "@/features/mes/form-ui";
+import { History, Truck } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { PengirimanHistoryTable, type PengirimanRowView } from "@/features/mes/mes-tables";
 import { PengirimanForm } from "@/features/mes/pengiriman-form";
 import { fgLots, loadSnapshotDb } from "@/features/mes/queries";
 
@@ -17,17 +10,27 @@ export const metadata = { title: "Pengiriman — MES" };
 export default async function PengirimanPage() {
   const S = await loadSnapshotDb();
   const lots = fgLots(S);
-  const recent = [...S.ship].reverse().slice(0, 30);
+  const recent: PengirimanRowView[] = [...S.ship]
+    .reverse()
+    .slice(0, 30)
+    .map((r) => ({
+      id: r.id,
+      timestamp: r.timestamp.toISOString(),
+      fgId: r.fgId,
+      poId: r.poId,
+      qty: r.qty,
+      destination: r.destination,
+      docRef: r.docRef,
+      status: r.status,
+    }));
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-10">
-      <header>
-        <h1 className="text-3xl font-bold">Pengiriman</h1>
-        <p className="opacity-70">
-          Pengiriman parsial dari lot Finished Goods; jumlah kumulatif tidak
-          boleh melebihi Qty FG lot tersebut.
-        </p>
-      </header>
+    <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 lg:px-8">
+      <PageHeader
+        icon={Truck}
+        title="Pengiriman"
+        description="Pengiriman parsial dari lot Finished Goods; jumlah kumulatif tidak boleh melebihi Qty FG lot tersebut."
+      />
 
       <PengirimanForm
         lots={lots}
@@ -35,44 +38,18 @@ export default async function PengirimanPage() {
       />
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Pengiriman Terakhir</h2>
+        <div className="flex items-center gap-2">
+          <History className="size-5 text-muted-foreground" />
+          <h2 className="text-lg font-semibold tracking-tight">Pengiriman Terakhir</h2>
+        </div>
         {recent.length === 0 ? (
-          <p className="text-sm opacity-70">Belum ada pengiriman.</p>
+          <EmptyState
+            icon={History}
+            title="Belum ada pengiriman"
+            description="Transaksi pengiriman yang tersimpan akan tampil di sini."
+          />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Waktu</TableHead>
-                <TableHead>FG</TableHead>
-                <TableHead>PO</TableHead>
-                <TableHead className="text-right">Qty</TableHead>
-                <TableHead>Tujuan</TableHead>
-                <TableHead>Dokumen</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recent.map((r) => (
-                <TableRow key={r.id} className={r.status === "VOID" ? "opacity-60" : undefined}>
-                  <TableCell className="font-mono text-xs">{r.id}</TableCell>
-                  <TableCell>{fmtDate(r.timestamp)}</TableCell>
-                  <TableCell className="font-mono text-xs">{r.fgId}</TableCell>
-                  <TableCell>{r.poId}</TableCell>
-                  <TableCell className="text-right">{r.qty}</TableCell>
-                  <TableCell>{r.destination}</TableCell>
-                  <TableCell>{r.docRef || "—"}</TableCell>
-                  <TableCell>
-                    <Badge variant={r.status === "AKTIF" ? "outline" : "destructive"}>{r.status}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    {r.status === "AKTIF" ? <CancelButton kind="ship" recordId={r.id} /> : null}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <PengirimanHistoryTable rows={recent} />
         )}
       </section>
     </main>

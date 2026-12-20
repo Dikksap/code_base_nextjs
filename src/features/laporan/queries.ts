@@ -1,0 +1,50 @@
+import "server-only";
+
+import { computeCapacity } from "@/domain/jadwal/kapasitas";
+import type { PoPlan } from "@/domain/jadwal/jadwal";
+import { demand } from "@/domain/jadwal/realisasi";
+import { jakartaDay } from "@/domain/jadwal/tanggal";
+import { DEFAULT_SETTINGS, type CapacityForm, type DivisionInput, type DivisionKey, type ScheduleSettings } from "@/domain/jadwal/types";
+import { db } from "@/lib/db";
+import { loadSnapshot } from "@/features/mes/snapshot";
+
+/** Tanggal kolom DATE (tengah malam UTC) menjadi "YYYY-MM-DD". */
+const key = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Semua data yang dibutuhkan halaman jadwal & laporan, plus kapasitas yang sudah dihitung. */
+export async function loadPlanning() {
+  const [S, setting, divisionRows, formRow, holidayRows, downtimeRows, noteRows, dailyRows, poRows] = await Promise.all([
+    loadSnapshot(db),
+    db.scheduleSetting.findUnique({ where: { id: 1 } }),
+    db.divisionCapacity.findMany(),
+    db.capacityFormSetting.findUnique({ where: { id: 1 } }),
+    db.holiday.findMany({ orderBy: { date: "asc" } }),
+    db.downtime.findMany({ orderBy: { at: "desc" } }),
+    db.varianceNote.findMany({ orderBy: { date: "desc" } }),
+    db.dailyCapacityLog.findMany({ orderBy: [{ date: "desc" }, { division: "asc" }] }),
+    db.productionOrder.findMany({ select: { id: true, priority: true, deadline: true } }),
+  ]);
+  const settings: ScheduleSettings = setting ? { ...setting, startDate: key(setting.startDate) } : DEFAULT_SETTINGS;
+  const inputs = divisionRows.map((d): DivisionInput => ({ ...d, key: d.key as DivisionKey }));
+  const form: CapacityForm = formRow ?? { useForm: false, effectiveHours: null, changeoverMinutes: null };
+  const capacity = computeCapacity(settings, inputs, form);
+  const holidays = new Set(holidayRows.map((h) => key(h.date)));
+  const plans: Record<string, PoPlan> = Object.fromEntries(
+    poRows.map((p) => [p.id, { priority: p.priority, deadline: p.deadline ? key(p.deadline) : null }]),
+  );
+  return {
+    S, settings, form, capacity, holidays, plans,
+    demand: demand(S, capacity),
+    today: jakartaDay(new Date()),
+    holidayList: holidayRows.map((h) => ({ date: key(h.date), name: h.name })),
+    downtime: downtimeRows.map((d) => ({ ...d, day: jakartaDay(d.at) })),
+    notes: noteRows.map((n) => ({ id: n.id, day: key(n.date), stage: n.stage, reason: n.reason })),
+    daily: dailyRows.map((d) => ({ ...d, day: key(d.date) })),
+  };
+}
+
+export type Planning = Awaited<ReturnType<typeof loadPlanning>>;
+
+export const selisihInput = (p: Planning) => ({
+  S: p.S, cap: p.capacity, startDate: p.settings.startDate, holidays: p.holidays, downtime: p.downtime, notes: p.notes,
+});

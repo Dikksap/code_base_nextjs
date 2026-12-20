@@ -3,7 +3,9 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,7 +26,7 @@ import {
 } from "./schema";
 
 const selectClass =
-  "flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+  "select-field flex h-10 w-full cursor-pointer rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50";
 
 export function PenggunaForm({
   pengguna,
@@ -83,9 +85,9 @@ export function PenggunaForm({
           noValidate
         >
           {errors.root && (
-            <p role="alert" className="text-sm text-destructive">
-              {errors.root.message}
-            </p>
+            <Alert variant="destructive">
+              <AlertDescription>{errors.root.message}</AlertDescription>
+            </Alert>
           )}
 
           <div className="space-y-2">
@@ -130,6 +132,7 @@ export function PenggunaForm({
               Batal
             </Button>
             <Button type="submit" disabled={isSubmitting || mutation.isPending}>
+              {mutation.isPending ? <Loader2 className="animate-spin" /> : null}
               {mutation.isPending ? "Menyimpan…" : "Simpan"}
             </Button>
           </DialogFooter>

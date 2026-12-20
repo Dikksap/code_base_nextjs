@@ -15,7 +15,10 @@
     "db:migrate": "prisma migrate dev",
     "db:validate": "prisma validate",
     "db:seed": "tsx prisma/seed.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "postinstall": "prisma generate",
+    "db:import-master": "tsx prisma/import-master.ts",
+    "db:import-all": "tsx prisma/import-all.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.24",
@@ -49,6 +52,7 @@
     "dotenv": "^18.0.10",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "exceljs": "^4.4.0",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",

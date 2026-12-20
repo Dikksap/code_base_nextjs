@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><base target="_top"><style>body{font-family:Arial,sans-serif;font-size:13px;margin:14px;color:#222}h3{color:#1F3864;margin:12px 0 4px}li{margin:3px 0}code{background:#eee;padding:1px 4px}</style></head><body>
+<h3>Alur kerja harian</h3>
+<ol>
+<li><b>Input Buffing</b>: pilih operator dan isi jumlah. Buffing hanya pengamplasan, tidak dibedakan produk.</li>
+<li><b>Input Basecoat</b>: pilih cat dasar (Black / White / Grey) dan isi jumlah.</li>
+<li><b>Input Decal</b>: pilih decal yang dipasang. Decal menentukan varian dan desain. Black Doff dan Black Glossy memakai decal yang sama.</li>
+<li><b>Input Topcoat</b>: pilih warna akhir (stok Decal dipakai di sini) (Doff atau Glossy ditentukan di tahap ini). Hasil OK berstatus <b>sedang di Topcoat</b> (WIP Topcoat) sampai Anda memindahkannya ke QC 1 lewat Input Perpindahan, setelah selesai/kering.</li>
+<li><b>Input Assembly</b>: pilih warna akhir dan ukuran. Hasil OK otomatis masuk ke QC 2. Ukuran baru ditentukan di sini.</li>
+<li>Buffing, Basecoat, dan Decal masuk <b>stok bersama</b> (sheet STOK_BERSAMA), belum atas nama PO. Hasil satu tahap bisa dipakai motif atau warna mana pun yang punya PO. PO baru terikat saat <b>Topcoat</b>, sesuai prioritas atasan lalu yang paling cepat selesai. ID dan perpindahan antar-tahap diisi sistem.</li>
+<li><b>Input Perpindahan</b>: satu daftar semua yang perlu dipindahkan. Dipakai untuk memindahkan hasil Topcoat ke QC 1, mengirim unit ke area Rework, dan mengembalikan unit yang selesai di-rework ke QC 1 (progres rework otomatis tercatat selesai). Perpindahan lain antar-tahap (Decal ke Topcoat, QC 1 ke Assembly, Assembly ke QC 2) tetap otomatis.</li>
+<li><b>Input QC</b>: QC 1 untuk hasil Topcoat yang sudah dipindahkan ke QC 1 (atau hasil Rework yang kembali); QC 2 setelah Assembly. QC 2 Pass otomatis menjadi Finished Goods.</li>
+<li><b>Rework dan Scrap</b> (hanya dua kategori; Repair sudah dihapus). <b>Rework</b> = unit dikerjakan ulang lalu kembali ke QC 1. <b>Scrap</b> = unit dibuang/afkir, langsung keluar dari WIP. Setiap kali mengisi angka Rework atau Scrap di Buffing sampai QC 2, form meminta <b>alasan</b> dan <b>cara/rencana penanganan</b> (pilihan dari sheet MASTER_ALASAN, boleh Anda ubah). Semua tercatat di sheet LOG_REWORK_SCRAP, dilengkapi status Menunggu / Sebagian / Selesai. Riwayatnya ada di RIWAYAT_PENANGANAN, ringkasannya di LAPORAN_REWORK_SCRAP.</li>
+<li><b>Penanganan Rework/Scrap</b>: untuk menutup scrap yang sudah ditangani (dibuang, dijual afkir, daur ulang, dan sebagainya). Bisa bertahap sampai sisa 0. Scrap boleh diganti dengan Buffing tambahan sampai target PO terpenuhi.</li>
+<li><b>Input Downtime</b>: pilih tahap yang berhenti (nama, bukan kode), isi tanggal, jam mulai dan selesai, serta penyebab. Durasi dihitung otomatis dan tersimpan di sheet DOWNTIME.</li>
+<li><b>Input Pengiriman</b>: pilih stok barang jadi (tertera produk, varian, warna, ukuran, sisa stok), isi jumlah dan tujuan. Boleh dikirim bertahap; sisa stok tiap lot tampil di sheet FINISHED_GOODS.</li>
+<li><b>Refresh Dashboard</b> bila perlu; <b>Validasi Data</b> untuk pemeriksaan menyeluruh.</li>
+</ol>
+<h3>Koreksi</h3>
+<p>Transaksi tidak boleh ditimpa. Gunakan <b>Batalkan Transaksi</b> (alasan wajib), lalu input transaksi pengganti. Transaksi yang sudah dipakai transaksi turunan harus menunggu turunannya dibatalkan terlebih dulu.</p>
+<h3>Status data</h3>
+<p>Hanya baris <code>AKTIF</code> yang dihitung. <code>VOID</code> = dibatalkan. Kolom abu-abu otomatis, jangan diedit.</p>
+<h3>Administrasi (sekali di awal)</h3>
+<p>MES Management &gt; Administrasi: Aktifkan Trigger Otomatis, Terapkan Proteksi Range. Hapus data DEMO dengan Reset Data DEMO sebelum produksi nyata.</p>
+</body></html>

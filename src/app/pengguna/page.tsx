@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { ArrowLeft, Users } from "lucide-react";
+import { Brand } from "@/components/brand";
+import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
 import { PenggunaTable } from "@/features/pengguna/pengguna-table";
 import { getCurrentUser } from "@/lib/session";
 
@@ -9,7 +13,11 @@ export const metadata = { title: "Manajemen Pengguna" };
 export default function PenggunaPage() {
   return (
     <Suspense
-      fallback={<main className="flex-1 p-16 text-center opacity-70">Memuat…</main>}
+      fallback={
+        <main className="flex flex-1 items-center justify-center p-16 text-sm text-muted-foreground">
+          Memuat…
+        </main>
+      }
     >
       <ManajemenPengguna />
     </Suspense>
@@ -22,20 +30,27 @@ async function ManajemenPengguna() {
   if (user.role !== "ADMIN") redirect("/beranda");
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-10">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold">Manajemen Pengguna</h1>
-          <p className="opacity-70">
-            Tambah, ubah peran, dan hapus akun. Halaman ini hanya untuk admin.
-          </p>
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-40 border-b bg-card/85 backdrop-blur">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
+          <Brand href="/beranda" />
+          <Button asChild variant="outline" size="sm">
+            <Link href="/beranda">
+              <ArrowLeft />
+              Beranda
+            </Link>
+          </Button>
         </div>
-        <Link href="/beranda" className="text-sm underline underline-offset-4">
-          Kembali ke Beranda
-        </Link>
       </header>
 
-      <PenggunaTable currentUserId={user.id} />
-    </main>
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8">
+        <PageHeader
+          icon={Users}
+          title="Manajemen Pengguna"
+          description="Tambah, ubah peran, dan hapus akun. Halaman ini hanya untuk admin."
+        />
+        <PenggunaTable currentUserId={user.id} />
+      </main>
+    </div>
   );
 }

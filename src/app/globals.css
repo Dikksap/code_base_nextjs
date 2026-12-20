@@ -1,26 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f0e4;
-  --foreground: #14213d;
-  --card: #fffdf7;
-  --card-foreground: #14213d;
-  --popover: #fffdf7;
-  --popover-foreground: #14213d;
-  --primary: #14213d;
-  --primary-foreground: #f6f0e4;
-  --secondary: #e9e1cf;
-  --secondary-foreground: #14213d;
-  --muted: #ede5d3;
-  --muted-foreground: #5b657a;
-  --accent: #e9e1cf;
-  --accent-foreground: #14213d;
-  --destructive: #b91c1c;
-  --destructive-foreground: #fffdf7;
-  --border: #d9cdb2;
-  --input: #cbbd9c;
-  --ring: #14213d;
-  --radius: 0.5rem;
+  color-scheme: light;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #1f3864;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #16a34a;
+  --success-foreground: #ffffff;
+  --warning: #d97706;
+  --warning-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #2563eb;
+  --radius: 0.625rem;
 }
 
 @theme inline {
@@ -40,6 +45,10 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -49,30 +58,76 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0b1426;
-    --foreground: #f1e9d8;
-    --card: #111d36;
-    --card-foreground: #f1e9d8;
-    --popover: #111d36;
-    --popover-foreground: #f1e9d8;
-    --primary: #f1e9d8;
-    --primary-foreground: #14213d;
-    --secondary: #1c2b4a;
-    --secondary-foreground: #f1e9d8;
-    --muted: #1c2b4a;
-    --muted-foreground: #a8b0c2;
-    --accent: #1c2b4a;
-    --accent-foreground: #f1e9d8;
-    --destructive: #ef4444;
-    --destructive-foreground: #ffffff;
-    --border: #2b3d63;
-    --input: #2b3d63;
-    --ring: #f1e9d8;
+    color-scheme: dark;
+    --background: #0b1220;
+    --foreground: #e2e8f0;
+    --card: #111a2c;
+    --card-foreground: #e2e8f0;
+    --popover: #111a2c;
+    --popover-foreground: #e2e8f0;
+    --primary: #60a5fa;
+    --primary-foreground: #0b1220;
+    --secondary: #1e293b;
+    --secondary-foreground: #e2e8f0;
+    --muted: #1e293b;
+    --muted-foreground: #94a3b8;
+    --accent: #1e293b;
+    --accent-foreground: #e2e8f0;
+    --destructive: #f87171;
+    --destructive-foreground: #0b1220;
+    --success: #4ade80;
+    --success-foreground: #052e16;
+    --warning: #fbbf24;
+    --warning-foreground: #451a03;
+    --border: #1e293b;
+    --input: #334155;
+    --ring: #60a5fa;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans), system-ui, sans-serif;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
+  }
+
+  /* Panah seragam untuk semua native <select> yang memakai selectClass. */
+  select.select-field {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    background-size: 1rem;
+    padding-right: 2.25rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    select.select-field {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+  }
 }

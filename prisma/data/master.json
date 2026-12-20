@@ -1,0 +1,481 @@
+{
+  "products": [
+    {
+      "id": "G00022",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "BOB",
+      "size": "MD",
+      "active": true
+    },
+    {
+      "id": "G00021",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "BOB",
+      "size": "LG",
+      "active": true
+    },
+    {
+      "id": "G00023",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "BOB",
+      "size": "XL",
+      "active": true
+    },
+    {
+      "id": "G00024",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "BOB",
+      "size": "XXL",
+      "active": true
+    },
+    {
+      "id": "G00002",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Carbon",
+      "size": "MD",
+      "active": true
+    },
+    {
+      "id": "G00001",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Carbon",
+      "size": "LG",
+      "active": true
+    },
+    {
+      "id": "G00003",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Carbon",
+      "size": "XL",
+      "active": true
+    },
+    {
+      "id": "G00004",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Carbon",
+      "size": "XXL",
+      "active": true
+    },
+    {
+      "id": "G00006",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Nation",
+      "size": "MD",
+      "active": true
+    },
+    {
+      "id": "G00005",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Nation",
+      "size": "LG",
+      "active": true
+    },
+    {
+      "id": "G00007",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Nation",
+      "size": "XL",
+      "active": true
+    },
+    {
+      "id": "G00008",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Nation",
+      "size": "XXL",
+      "active": true
+    },
+    {
+      "id": "G00010",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Redline",
+      "size": "MD",
+      "active": true
+    },
+    {
+      "id": "G00009",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Redline",
+      "size": "LG",
+      "active": true
+    },
+    {
+      "id": "G00011",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Redline",
+      "size": "XL",
+      "active": true
+    },
+    {
+      "id": "G00012",
+      "name": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Redline",
+      "size": "XXL",
+      "active": true
+    },
+    {
+      "id": "G00014",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Black Doff",
+      "size": "MD",
+      "active": true
+    },
+    {
+      "id": "G00013",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Black Doff",
+      "size": "LG",
+      "active": true
+    },
+    {
+      "id": "G00015",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Black Doff",
+      "size": "XL",
+      "active": true
+    },
+    {
+      "id": "G00016",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Black Doff",
+      "size": "XXL",
+      "active": true
+    },
+    {
+      "id": "G00018",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Black GLossy",
+      "size": "MD",
+      "active": true
+    },
+    {
+      "id": "G00017",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Black GLossy",
+      "size": "LG",
+      "active": true
+    },
+    {
+      "id": "G00019",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Black GLossy",
+      "size": "XL",
+      "active": true
+    },
+    {
+      "id": "G00020",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Black GLossy",
+      "size": "XXL",
+      "active": true
+    },
+    {
+      "id": "G00026",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Platinum Grey",
+      "size": "MD",
+      "active": true
+    },
+    {
+      "id": "G00025",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Platinum Grey",
+      "size": "LG",
+      "active": true
+    },
+    {
+      "id": "G00027",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Platinum Grey",
+      "size": "XL",
+      "active": true
+    },
+    {
+      "id": "G00028",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Platinum Grey",
+      "size": "XXL",
+      "active": true
+    },
+    {
+      "id": "G00037",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "White Glossy Custom Dalops",
+      "size": "MD",
+      "active": true
+    },
+    {
+      "id": "G00038",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "White Glossy Custom Dalops",
+      "size": "LG",
+      "active": true
+    },
+    {
+      "id": "G00039",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "White Glossy Custom Dalops",
+      "size": "XL",
+      "active": true
+    },
+    {
+      "id": "G00040",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "White Glossy Custom Dalops",
+      "size": "XXL",
+      "active": true
+    },
+    {
+      "id": "G00030",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "White Glossy",
+      "size": "MD",
+      "active": true
+    },
+    {
+      "id": "G00029",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "White Glossy",
+      "size": "LG",
+      "active": true
+    },
+    {
+      "id": "G00031",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "White Glossy",
+      "size": "XL",
+      "active": true
+    },
+    {
+      "id": "G00032",
+      "name": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "White Glossy",
+      "size": "XXL",
+      "active": true
+    }
+  ],
+  "colors": [
+    {
+      "productName": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "BOB",
+      "baseCoat": "Black",
+      "decalGroup": "Decal BOB"
+    },
+    {
+      "productName": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Carbon",
+      "baseCoat": "Black",
+      "decalGroup": "Decal Carbon"
+    },
+    {
+      "productName": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Redline",
+      "baseCoat": "Black",
+      "decalGroup": "Decal Redline"
+    },
+    {
+      "productName": "WINDBREAKER",
+      "variant": "Motif",
+      "color": "Nation",
+      "baseCoat": "White",
+      "decalGroup": "Decal Nation"
+    },
+    {
+      "productName": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Black Doff",
+      "baseCoat": "Black",
+      "decalGroup": "Decal Solid Black"
+    },
+    {
+      "productName": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Black GLossy",
+      "baseCoat": "Black",
+      "decalGroup": "Decal Solid Black"
+    },
+    {
+      "productName": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "Platinum Grey",
+      "baseCoat": "Grey",
+      "decalGroup": "Decal Solid Grey"
+    },
+    {
+      "productName": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "White Glossy",
+      "baseCoat": "White",
+      "decalGroup": "Decal Solid White"
+    },
+    {
+      "productName": "WINDBREAKER",
+      "variant": "Solid",
+      "color": "White Glossy Custom Dalops",
+      "baseCoat": "White",
+      "decalGroup": "Decal Custom Dalops"
+    }
+  ],
+  "processes": [
+    {
+      "id": "P01",
+      "name": "Buffing",
+      "kind": "Produksi",
+      "active": true
+    },
+    {
+      "id": "P02",
+      "name": "Basecoat",
+      "kind": "Produksi",
+      "active": true
+    },
+    {
+      "id": "P03",
+      "name": "Decal",
+      "kind": "Produksi",
+      "active": true
+    },
+    {
+      "id": "P04",
+      "name": "Topcoat",
+      "kind": "Produksi",
+      "active": true
+    },
+    {
+      "id": "P05",
+      "name": "QC 1",
+      "kind": "QC",
+      "active": true
+    },
+    {
+      "id": "P06",
+      "name": "Assembly",
+      "kind": "Produksi",
+      "active": true
+    },
+    {
+      "id": "P07",
+      "name": "QC 2",
+      "kind": "QC",
+      "active": true
+    },
+    {
+      "id": "P08",
+      "name": "Finished Goods",
+      "kind": "Output",
+      "active": true
+    },
+    {
+      "id": "P09",
+      "name": "Repair (tidak dipakai)",
+      "kind": "Pendukung",
+      "active": false
+    },
+    {
+      "id": "P10",
+      "name": "Rework",
+      "kind": "Pendukung",
+      "active": true
+    }
+  ],
+  "operators": [
+    {
+      "id": "OP-001",
+      "name": "DENI",
+      "processId": "P01",
+      "active": true
+    },
+    {
+      "id": "OP-002",
+      "name": "IBNU",
+      "processId": "P02",
+      "active": true
+    },
+    {
+      "id": "OP-003",
+      "name": "RESTI",
+      "processId": "P03",
+      "active": true
+    },
+    {
+      "id": "OP-004",
+      "name": "HERDI",
+      "processId": "P04",
+      "active": true
+    },
+    {
+      "id": "OP-005",
+      "name": "DENI BOTAK",
+      "processId": "P05",
+      "active": true
+    },
+    {
+      "id": "OP-006",
+      "name": "ACONG",
+      "processId": "P06",
+      "active": true
+    },
+    {
+      "id": "OP-007",
+      "name": "FAJRIL",
+      "processId": "P07",
+      "active": true
+    },
+    {
+      "id": "OP-008",
+      "name": "IQBAL",
+      "processId": "P09",
+      "active": false
+    },
+    {
+      "id": "OP-009",
+      "name": "PA UCING",
+      "processId": "P10",
+      "active": true
+    },
+    {
+      "id": "OP-010",
+      "name": "Joko Santoso",
+      "processId": "P04",
+      "active": false
+    }
+  ]
+}

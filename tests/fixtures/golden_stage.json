@@ -1,0 +1,1232 @@
+{
+ "start": "2026-12-21T08:00:00",
+ "master": {
+  "products": [
+   {
+    "Product_ID": "G001",
+    "Nama_Produk": "Helm Falcon",
+    "Varian": "Motif",
+    "Warna": "BOB",
+    "Ukuran": "Semua ukuran",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Product_ID": "G002",
+    "Nama_Produk": "Helm Falcon",
+    "Varian": "Solid",
+    "Warna": "Hitam",
+    "Ukuran": "Semua ukuran",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Product_ID": "G003",
+    "Nama_Produk": "Helm Falcon",
+    "Varian": "Solid",
+    "Warna": "Pink",
+    "Ukuran": "Semua ukuran",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Product_ID": "P001",
+    "Nama_Produk": "Helm Falcon",
+    "Varian": "Motif",
+    "Warna": "BOB",
+    "Ukuran": "M",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Product_ID": "P002",
+    "Nama_Produk": "Helm Falcon",
+    "Varian": "Motif",
+    "Warna": "BOB",
+    "Ukuran": "L",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Product_ID": "P003",
+    "Nama_Produk": "Helm Falcon",
+    "Varian": "Solid",
+    "Warna": "Hitam",
+    "Ukuran": "M",
+    "Status_Aktif": "Aktif"
+   }
+  ],
+  "processes": [
+   {
+    "Process_ID": "P01",
+    "Nama_Proses": "Buffing",
+    "Jenis_Proses": "Produksi",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Process_ID": "P02",
+    "Nama_Proses": "Basecoat",
+    "Jenis_Proses": "Produksi",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Process_ID": "P03",
+    "Nama_Proses": "Decal",
+    "Jenis_Proses": "Produksi",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Process_ID": "P04",
+    "Nama_Proses": "Topcoat",
+    "Jenis_Proses": "Produksi",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Process_ID": "P05",
+    "Nama_Proses": "QC 1",
+    "Jenis_Proses": "QC",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Process_ID": "P06",
+    "Nama_Proses": "Assembly",
+    "Jenis_Proses": "Produksi",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Process_ID": "P07",
+    "Nama_Proses": "QC 2",
+    "Jenis_Proses": "QC",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Process_ID": "P08",
+    "Nama_Proses": "Finished Goods",
+    "Jenis_Proses": "Gudang",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Process_ID": "P10",
+    "Nama_Proses": "Rework",
+    "Jenis_Proses": "Rework",
+    "Status_Aktif": "Aktif"
+   }
+  ],
+  "operators": [
+   {
+    "Operator_ID": "OP-001",
+    "Nama_Operator": "Operator P01",
+    "Process_ID": "P01",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Operator_ID": "OP-002",
+    "Nama_Operator": "Operator P02",
+    "Process_ID": "P02",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Operator_ID": "OP-003",
+    "Nama_Operator": "Operator P03",
+    "Process_ID": "P03",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Operator_ID": "OP-004",
+    "Nama_Operator": "Operator P04",
+    "Process_ID": "P04",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Operator_ID": "OP-005",
+    "Nama_Operator": "Operator P05",
+    "Process_ID": "P05",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Operator_ID": "OP-006",
+    "Nama_Operator": "Operator P06",
+    "Process_ID": "P06",
+    "Status_Aktif": "Aktif"
+   },
+   {
+    "Operator_ID": "OP-007",
+    "Nama_Operator": "Operator P07",
+    "Process_ID": "P07",
+    "Status_Aktif": "Aktif"
+   }
+  ],
+  "pos": [
+   {
+    "PO_ID": "PO-A",
+    "Batch_ID": "B-A",
+    "Product_ID": "G001",
+    "Target_Produksi": 60,
+    "Status_PO": "Released"
+   },
+   {
+    "PO_ID": "PO-B",
+    "Batch_ID": "B-B",
+    "Product_ID": "G001",
+    "Target_Produksi": 50,
+    "Status_PO": "Released"
+   },
+   {
+    "PO_ID": "PO-C",
+    "Batch_ID": "B-C",
+    "Product_ID": "G002",
+    "Target_Produksi": 30,
+    "Status_PO": "Released"
+   },
+   {
+    "PO_ID": "PO-D",
+    "Batch_ID": "B-D",
+    "Product_ID": "G003",
+    "Target_Produksi": 10,
+    "Status_PO": "Released"
+   }
+  ],
+  "colors": [
+   {
+    "Nama_Produk": "Helm Falcon",
+    "Varian": "Motif",
+    "Warna": "BOB",
+    "Cat_Dasar": "Black",
+    "Kelompok_Decal": "Decal BOB"
+   },
+   {
+    "Nama_Produk": "Helm Falcon",
+    "Varian": "Solid",
+    "Warna": "Hitam",
+    "Cat_Dasar": "Black",
+    "Kelompok_Decal": "Decal Solid"
+   }
+  ],
+  "rank": {
+   "PO-B": 1,
+   "PO-A": 2,
+   "PO-C": 3,
+   "PO-D": 4
+  }
+ },
+ "steps": [
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P01",
+    "Operator_ID": "OP-001",
+    "Pilih": "",
+    "Ukuran": "",
+    "Qty": 100,
+    "Rework": 0,
+    "Reject": 0,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": true,
+   "message": "Buffing tersimpan di stok bersama: 100 pcs OK."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P01",
+    "Operator_ID": "OP-001",
+    "Pilih": "",
+    "Ukuran": "",
+    "Qty": 60,
+    "Rework": 0,
+    "Reject": 0,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": false,
+   "message": "DITOLAK:\n- Jumlah (60) melebihi sisa kebutuhan semua PO aktif yang belum punya stok (50 pcs)."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P02",
+    "Operator_ID": "OP-002",
+    "Pilih": "Black",
+    "Ukuran": "",
+    "Qty": 200,
+    "Rework": 0,
+    "Reject": 0,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": false,
+   "message": "DITOLAK:\n- Jumlah (200) melebihi stok hasil Buffing yang menunggu (100 pcs)."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P02",
+    "Operator_ID": "OP-002",
+    "Pilih": "Black",
+    "Ukuran": "",
+    "Qty": 10,
+    "Rework": 1,
+    "Reject": 0,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": false,
+   "message": "DITOLAK:\n- Pada Basecoat hanya ada scrap (unit dibuang). Pengerjaan ulang dilakukan di tempat dan tidak perlu dicatat."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P02",
+    "Operator_ID": "OP-002",
+    "Pilih": "Black",
+    "Ukuran": "",
+    "Qty": 5,
+    "Rework": 0,
+    "Reject": 9,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": false,
+   "message": "DITOLAK:\n- Rework + scrap melebihi jumlah dikerjakan."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P02",
+    "Operator_ID": "OP-002",
+    "Pilih": "Black",
+    "Ukuran": "",
+    "Qty": 90,
+    "Rework": 0,
+    "Reject": 2,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": true,
+   "message": "Basecoat tersimpan di stok bersama: 88 pcs OK, 2 scrap."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P03",
+    "Operator_ID": "OP-003",
+    "Pilih": "Decal BOB",
+    "Ukuran": "",
+    "Qty": 95,
+    "Rework": 0,
+    "Reject": 0,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": false,
+   "message": "DITOLAK:\n- Jumlah (95) melebihi stok cat dasar Black yang menunggu (88 pcs)."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P03",
+    "Operator_ID": "OP-003",
+    "Pilih": "Decal Xyz",
+    "Ukuran": "",
+    "Qty": 1,
+    "Rework": 0,
+    "Reject": 0,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": false,
+   "message": "DITOLAK:\n- Decal Decal Xyz tidak punya PO aktif."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P03",
+    "Operator_ID": "OP-003",
+    "Pilih": "Decal BOB",
+    "Ukuran": "",
+    "Qty": 80,
+    "Rework": 0,
+    "Reject": 1,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": true,
+   "message": "Decal tersimpan di stok bersama: 79 pcs OK, 1 scrap."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P03",
+    "Operator_ID": "OP-002",
+    "Pilih": "Decal Solid",
+    "Ukuran": "",
+    "Qty": 8,
+    "Rework": 0,
+    "Reject": 0,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": false,
+   "message": "DITOLAK:\n- Operator OP-002 bertugas di P02, bukan Decal."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P03",
+    "Operator_ID": "OP-003",
+    "Pilih": "Decal Solid",
+    "Ukuran": "",
+    "Qty": 8,
+    "Rework": 0,
+    "Reject": 0,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": true,
+   "message": "Decal tersimpan di stok bersama: 8 pcs OK."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P04",
+    "Operator_ID": "OP-004",
+    "Pilih": "Solid|Pink",
+    "Ukuran": "",
+    "Qty": 1,
+    "Rework": 0,
+    "Reject": 0,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": false,
+   "message": "DITOLAK:\n- Warna ini belum ada di sheet MASTER_WARNA."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P04",
+    "Operator_ID": "OP-004",
+    "Pilih": "Motif|BOB",
+    "Ukuran": "",
+    "Qty": 90,
+    "Rework": 0,
+    "Reject": 0,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": false,
+   "message": "DITOLAK:\n- Jumlah (90) melebihi stok Decal (Decal BOB) yang menunggu (79 pcs)."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P04",
+    "Operator_ID": "OP-004",
+    "Pilih": "Motif|BOB",
+    "Ukuran": "",
+    "Qty": 70,
+    "Rework": 3,
+    "Reject": 2,
+    "Keterangan": "topcoat 1",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": true,
+   "message": "Topcoat tersimpan: 70 pcs diikat ke PO sesuai rencana dan sekarang berstatus sedang di Topcoat (WIP). Setelah selesai/kering, pindahkan ke QC 1 lewat Input Perpindahan.\n- Helm Falcon - Motif (batch B-B): 50 pcs\n- Helm Falcon - Motif (batch B-A): 20 pcs"
+  },
+  {
+   "kind": "movement",
+   "input": {
+    "PO_ID": "PO-B",
+    "Batch_ID": "B-B",
+    "Product_ID": "G001",
+    "From_Process": "P04",
+    "To_Process": "P05",
+    "Movement_Type": "NORMAL",
+    "Reference_Transaction_ID": "TRX-000004",
+    "Qty": 45,
+    "Operator_ID": "OP-004",
+    "Keterangan": ""
+   },
+   "ok": true,
+   "message": "Tersimpan: MOV-000007"
+  },
+  {
+   "kind": "qc",
+   "input": {
+    "PO_ID": "PO-B",
+    "Batch_ID": "B-B",
+    "Product_ID": "G001",
+    "QC_Stage": "QC 1",
+    "Reference_Transaction_ID": "TRX-000004",
+    "Qty_Check": 45,
+    "Qty_Pass": 44,
+    "Qty_Repair": 0,
+    "Qty_Rework": 1,
+    "Qty_Reject": 0,
+    "Operator_ID": "OP-005",
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": true,
+   "message": "Tersimpan: QC-000001"
+  },
+  {
+   "kind": "movement",
+   "input": {
+    "PO_ID": "PO-A",
+    "Batch_ID": "B-A",
+    "Product_ID": "G001",
+    "From_Process": "P04",
+    "To_Process": "P05",
+    "Movement_Type": "NORMAL",
+    "Reference_Transaction_ID": "TRX-000008",
+    "Qty": 20,
+    "Operator_ID": "OP-004",
+    "Keterangan": ""
+   },
+   "ok": true,
+   "message": "Tersimpan: MOV-000008"
+  },
+  {
+   "kind": "qc",
+   "input": {
+    "PO_ID": "PO-A",
+    "Batch_ID": "B-A",
+    "Product_ID": "G001",
+    "QC_Stage": "QC 1",
+    "Reference_Transaction_ID": "TRX-000008",
+    "Qty_Check": 20,
+    "Qty_Pass": 19,
+    "Qty_Repair": 0,
+    "Qty_Rework": 1,
+    "Qty_Reject": 0,
+    "Operator_ID": "OP-005",
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": true,
+   "message": "Tersimpan: QC-000002"
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P06",
+    "Operator_ID": "OP-006",
+    "Pilih": "Motif|BOB",
+    "Ukuran": "XXL",
+    "Qty": 5,
+    "Rework": 0,
+    "Reject": 0,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": false,
+   "message": "DITOLAK:\n- Ukuran XXL belum ada di MASTER_PRODUK untuk Helm Falcon - Motif - BOB."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P06",
+    "Operator_ID": "OP-006",
+    "Pilih": "Motif|BOB",
+    "Ukuran": "M",
+    "Qty": 500,
+    "Rework": 0,
+    "Reject": 0,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": false,
+   "message": "DITOLAK:\n- Jumlah (500) melebihi yang menunggu di Assembly untuk pilihan ini (63 pcs). Pastikan QC 1 sudah dicatat dan pilihan benar."
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P06",
+    "Operator_ID": "OP-006",
+    "Pilih": "Motif|BOB",
+    "Ukuran": "M",
+    "Qty": 52,
+    "Rework": 2,
+    "Reject": 1,
+    "Keterangan": "",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": true,
+   "message": "Assembly tersimpan: 52 pcs dibagi ke 2 PO sesuai rencana.\n- Helm Falcon - Motif - BOB - M (batch B-B): 44 pcs\n- Helm Falcon - Motif - BOB - M (batch B-A): 8 pcs"
+  },
+  {
+   "kind": "stage",
+   "input": {
+    "Proc": "P06",
+    "Operator_ID": "OP-006",
+    "Pilih": "Motif|BOB",
+    "Ukuran": "L",
+    "Qty": 7,
+    "Rework": 1,
+    "Reject": 0,
+    "Keterangan": "ukuran L",
+    "AlasanRework": "Cat tidak rata",
+    "PenangananRework": "Cat ulang",
+    "AlasanScrap": "Retak / pecah",
+    "PenangananScrap": "Dibuang ke limbah"
+   },
+   "ok": true,
+   "message": "Assembly tersimpan: 7 pcs dibagi ke 1 PO sesuai rencana.\n- Helm Falcon - Motif - BOB - L (batch B-A): 7 pcs"
+  }
+ ],
+ "final": {
+  "pool": [
+   {
+    "Stok_ID": "STK-000001",
+    "Tahap": "Buffing",
+    "Kunci": "",
+    "Cat_Dasar": "",
+    "Qty_Input": 100,
+    "Qty_OK": 100,
+    "Qty_Reject": 0,
+    "Operator_ID": "OP-001",
+    "Keterangan": ""
+   },
+   {
+    "Stok_ID": "STK-000002",
+    "Tahap": "Basecoat",
+    "Kunci": "Black",
+    "Cat_Dasar": "Black",
+    "Qty_Input": 90,
+    "Qty_OK": 88,
+    "Qty_Reject": 2,
+    "Operator_ID": "OP-002",
+    "Keterangan": ""
+   },
+   {
+    "Stok_ID": "STK-000003",
+    "Tahap": "Decal",
+    "Kunci": "Decal BOB",
+    "Cat_Dasar": "Black",
+    "Qty_Input": 80,
+    "Qty_OK": 79,
+    "Qty_Reject": 1,
+    "Operator_ID": "OP-003",
+    "Keterangan": ""
+   },
+   {
+    "Stok_ID": "STK-000004",
+    "Tahap": "Decal",
+    "Kunci": "Decal Solid",
+    "Cat_Dasar": "Black",
+    "Qty_Input": 8,
+    "Qty_OK": 8,
+    "Qty_Reject": 0,
+    "Operator_ID": "OP-003",
+    "Keterangan": ""
+   },
+   {
+    "Stok_ID": "STK-000005",
+    "Tahap": "Topcoat",
+    "Kunci": "Decal BOB",
+    "Cat_Dasar": "Black",
+    "Qty_Input": 70,
+    "Qty_OK": 0,
+    "Qty_Reject": 0,
+    "Operator_ID": "OP-004",
+    "Keterangan": "Diikat ke PO di Topcoat"
+   }
+  ],
+  "prod": [
+   {
+    "Transaction_ID": "TRX-000001",
+    "PO_ID": "PO-B",
+    "Product_ID": "G001",
+    "Process_ID": "P01",
+    "Operator_ID": "OP-001",
+    "Qty_Input": 50,
+    "Qty_OK": 50,
+    "Qty_Rework": 0,
+    "Qty_Reject": 0,
+    "Keterangan": "Alokasi dari stok bersama (STK-000005)"
+   },
+   {
+    "Transaction_ID": "TRX-000002",
+    "PO_ID": "PO-B",
+    "Product_ID": "G001",
+    "Process_ID": "P02",
+    "Operator_ID": "OP-002",
+    "Qty_Input": 50,
+    "Qty_OK": 50,
+    "Qty_Rework": 0,
+    "Qty_Reject": 0,
+    "Keterangan": "Alokasi dari stok bersama (STK-000005)"
+   },
+   {
+    "Transaction_ID": "TRX-000003",
+    "PO_ID": "PO-B",
+    "Product_ID": "G001",
+    "Process_ID": "P03",
+    "Operator_ID": "OP-003",
+    "Qty_Input": 50,
+    "Qty_OK": 50,
+    "Qty_Rework": 0,
+    "Qty_Reject": 0,
+    "Keterangan": "Alokasi dari stok bersama (STK-000005)"
+   },
+   {
+    "Transaction_ID": "TRX-000004",
+    "PO_ID": "PO-B",
+    "Product_ID": "G001",
+    "Process_ID": "P04",
+    "Operator_ID": "OP-004",
+    "Qty_Input": 50,
+    "Qty_OK": 45,
+    "Qty_Rework": 3,
+    "Qty_Reject": 2,
+    "Keterangan": "topcoat 1"
+   },
+   {
+    "Transaction_ID": "TRX-000005",
+    "PO_ID": "PO-A",
+    "Product_ID": "G001",
+    "Process_ID": "P01",
+    "Operator_ID": "OP-001",
+    "Qty_Input": 20,
+    "Qty_OK": 20,
+    "Qty_Rework": 0,
+    "Qty_Reject": 0,
+    "Keterangan": "Alokasi dari stok bersama (STK-000005)"
+   },
+   {
+    "Transaction_ID": "TRX-000006",
+    "PO_ID": "PO-A",
+    "Product_ID": "G001",
+    "Process_ID": "P02",
+    "Operator_ID": "OP-002",
+    "Qty_Input": 20,
+    "Qty_OK": 20,
+    "Qty_Rework": 0,
+    "Qty_Reject": 0,
+    "Keterangan": "Alokasi dari stok bersama (STK-000005)"
+   },
+   {
+    "Transaction_ID": "TRX-000007",
+    "PO_ID": "PO-A",
+    "Product_ID": "G001",
+    "Process_ID": "P03",
+    "Operator_ID": "OP-003",
+    "Qty_Input": 20,
+    "Qty_OK": 20,
+    "Qty_Rework": 0,
+    "Qty_Reject": 0,
+    "Keterangan": "Alokasi dari stok bersama (STK-000005)"
+   },
+   {
+    "Transaction_ID": "TRX-000008",
+    "PO_ID": "PO-A",
+    "Product_ID": "G001",
+    "Process_ID": "P04",
+    "Operator_ID": "OP-004",
+    "Qty_Input": 20,
+    "Qty_OK": 20,
+    "Qty_Rework": 0,
+    "Qty_Reject": 0,
+    "Keterangan": "topcoat 1"
+   },
+   {
+    "Transaction_ID": "TRX-000009",
+    "PO_ID": "PO-B",
+    "Product_ID": "P001",
+    "Process_ID": "P06",
+    "Operator_ID": "OP-006",
+    "Qty_Input": 44,
+    "Qty_OK": 41,
+    "Qty_Rework": 2,
+    "Qty_Reject": 1,
+    "Keterangan": ""
+   },
+   {
+    "Transaction_ID": "TRX-000010",
+    "PO_ID": "PO-A",
+    "Product_ID": "P001",
+    "Process_ID": "P06",
+    "Operator_ID": "OP-006",
+    "Qty_Input": 8,
+    "Qty_OK": 8,
+    "Qty_Rework": 0,
+    "Qty_Reject": 0,
+    "Keterangan": ""
+   },
+   {
+    "Transaction_ID": "TRX-000011",
+    "PO_ID": "PO-A",
+    "Product_ID": "P002",
+    "Process_ID": "P06",
+    "Operator_ID": "OP-006",
+    "Qty_Input": 7,
+    "Qty_OK": 6,
+    "Qty_Rework": 1,
+    "Qty_Reject": 0,
+    "Keterangan": "ukuran L"
+   }
+  ],
+  "mov": [
+   {
+    "Movement_ID": "MOV-000001",
+    "PO_ID": "PO-B",
+    "Product_ID": "G001",
+    "From_Process": "P01",
+    "To_Process": "P02",
+    "Qty": 50,
+    "Reference_Transaction_ID": "TRX-000001",
+    "Operator_ID": "OP-002",
+    "Keterangan": "Alokasi dari stok bersama (STK-000005)"
+   },
+   {
+    "Movement_ID": "MOV-000002",
+    "PO_ID": "PO-B",
+    "Product_ID": "G001",
+    "From_Process": "P02",
+    "To_Process": "P03",
+    "Qty": 50,
+    "Reference_Transaction_ID": "TRX-000002",
+    "Operator_ID": "OP-003",
+    "Keterangan": "Alokasi dari stok bersama (STK-000005)"
+   },
+   {
+    "Movement_ID": "MOV-000003",
+    "PO_ID": "PO-B",
+    "Product_ID": "G001",
+    "From_Process": "P03",
+    "To_Process": "P04",
+    "Qty": 50,
+    "Reference_Transaction_ID": "TRX-000003",
+    "Operator_ID": "OP-004",
+    "Keterangan": "Alokasi dari stok bersama (STK-000005)"
+   },
+   {
+    "Movement_ID": "MOV-000004",
+    "PO_ID": "PO-A",
+    "Product_ID": "G001",
+    "From_Process": "P01",
+    "To_Process": "P02",
+    "Qty": 20,
+    "Reference_Transaction_ID": "TRX-000005",
+    "Operator_ID": "OP-002",
+    "Keterangan": "Alokasi dari stok bersama (STK-000005)"
+   },
+   {
+    "Movement_ID": "MOV-000005",
+    "PO_ID": "PO-A",
+    "Product_ID": "G001",
+    "From_Process": "P02",
+    "To_Process": "P03",
+    "Qty": 20,
+    "Reference_Transaction_ID": "TRX-000006",
+    "Operator_ID": "OP-003",
+    "Keterangan": "Alokasi dari stok bersama (STK-000005)"
+   },
+   {
+    "Movement_ID": "MOV-000006",
+    "PO_ID": "PO-A",
+    "Product_ID": "G001",
+    "From_Process": "P03",
+    "To_Process": "P04",
+    "Qty": 20,
+    "Reference_Transaction_ID": "TRX-000007",
+    "Operator_ID": "OP-004",
+    "Keterangan": "Alokasi dari stok bersama (STK-000005)"
+   },
+   {
+    "Movement_ID": "MOV-000007",
+    "PO_ID": "PO-B",
+    "Product_ID": "G001",
+    "From_Process": "P04",
+    "To_Process": "P05",
+    "Qty": 45,
+    "Reference_Transaction_ID": "TRX-000004",
+    "Operator_ID": "OP-004",
+    "Keterangan": ""
+   },
+   {
+    "Movement_ID": "MOV-000008",
+    "PO_ID": "PO-A",
+    "Product_ID": "G001",
+    "From_Process": "P04",
+    "To_Process": "P05",
+    "Qty": 20,
+    "Reference_Transaction_ID": "TRX-000008",
+    "Operator_ID": "OP-004",
+    "Keterangan": ""
+   },
+   {
+    "Movement_ID": "MOV-000009",
+    "PO_ID": "PO-B",
+    "Product_ID": "G001",
+    "From_Process": "P05",
+    "To_Process": "P06",
+    "Qty": 44,
+    "Reference_Transaction_ID": "QC-000001",
+    "Operator_ID": "OP-006",
+    "Keterangan": "Otomatis dari Input Assembly"
+   },
+   {
+    "Movement_ID": "MOV-000010",
+    "PO_ID": "PO-B",
+    "Product_ID": "P001",
+    "From_Process": "P06",
+    "To_Process": "P07",
+    "Qty": 41,
+    "Reference_Transaction_ID": "TRX-000009",
+    "Operator_ID": "OP-006",
+    "Keterangan": "Otomatis dari Input Assembly"
+   },
+   {
+    "Movement_ID": "MOV-000011",
+    "PO_ID": "PO-A",
+    "Product_ID": "G001",
+    "From_Process": "P05",
+    "To_Process": "P06",
+    "Qty": 8,
+    "Reference_Transaction_ID": "QC-000002",
+    "Operator_ID": "OP-006",
+    "Keterangan": "Otomatis dari Input Assembly"
+   },
+   {
+    "Movement_ID": "MOV-000012",
+    "PO_ID": "PO-A",
+    "Product_ID": "P001",
+    "From_Process": "P06",
+    "To_Process": "P07",
+    "Qty": 8,
+    "Reference_Transaction_ID": "TRX-000010",
+    "Operator_ID": "OP-006",
+    "Keterangan": "Otomatis dari Input Assembly"
+   },
+   {
+    "Movement_ID": "MOV-000013",
+    "PO_ID": "PO-A",
+    "Product_ID": "G001",
+    "From_Process": "P05",
+    "To_Process": "P06",
+    "Qty": 7,
+    "Reference_Transaction_ID": "QC-000002",
+    "Operator_ID": "OP-006",
+    "Keterangan": "Otomatis dari Input Assembly"
+   },
+   {
+    "Movement_ID": "MOV-000014",
+    "PO_ID": "PO-A",
+    "Product_ID": "P002",
+    "From_Process": "P06",
+    "To_Process": "P07",
+    "Qty": 6,
+    "Reference_Transaction_ID": "TRX-000011",
+    "Operator_ID": "OP-006",
+    "Keterangan": "Otomatis dari Input Assembly"
+   }
+  ],
+  "rs": [
+   {
+    "RS_ID": "RS-000001",
+    "Jenis": "Scrap",
+    "Tahap": "Basecoat",
+    "PO_ID": "",
+    "Referensi_ID": "STK-000002",
+    "Qty": 2,
+    "Alasan": "Retak / pecah",
+    "Cara_Penanganan": "Dibuang ke limbah"
+   },
+   {
+    "RS_ID": "RS-000002",
+    "Jenis": "Scrap",
+    "Tahap": "Decal",
+    "PO_ID": "",
+    "Referensi_ID": "STK-000003",
+    "Qty": 1,
+    "Alasan": "Retak / pecah",
+    "Cara_Penanganan": "Dibuang ke limbah"
+   },
+   {
+    "RS_ID": "RS-000003",
+    "Jenis": "Rework",
+    "Tahap": "Topcoat",
+    "PO_ID": "PO-B",
+    "Referensi_ID": "TRX-000004",
+    "Qty": 3,
+    "Alasan": "Cat tidak rata",
+    "Cara_Penanganan": "Cat ulang"
+   },
+   {
+    "RS_ID": "RS-000004",
+    "Jenis": "Scrap",
+    "Tahap": "Topcoat",
+    "PO_ID": "PO-B",
+    "Referensi_ID": "TRX-000004",
+    "Qty": 2,
+    "Alasan": "Retak / pecah",
+    "Cara_Penanganan": "Dibuang ke limbah"
+   },
+   {
+    "RS_ID": "RS-000005",
+    "Jenis": "Rework",
+    "Tahap": "QC 1",
+    "PO_ID": "PO-B",
+    "Referensi_ID": "QC-000001",
+    "Qty": 1,
+    "Alasan": "Cat tidak rata",
+    "Cara_Penanganan": "Cat ulang"
+   },
+   {
+    "RS_ID": "RS-000006",
+    "Jenis": "Rework",
+    "Tahap": "QC 1",
+    "PO_ID": "PO-A",
+    "Referensi_ID": "QC-000002",
+    "Qty": 1,
+    "Alasan": "Cat tidak rata",
+    "Cara_Penanganan": "Cat ulang"
+   },
+   {
+    "RS_ID": "RS-000007",
+    "Jenis": "Rework",
+    "Tahap": "Assembly",
+    "PO_ID": "PO-B",
+    "Referensi_ID": "TRX-000009",
+    "Qty": 2,
+    "Alasan": "Cat tidak rata",
+    "Cara_Penanganan": "Cat ulang"
+   },
+   {
+    "RS_ID": "RS-000008",
+    "Jenis": "Scrap",
+    "Tahap": "Assembly",
+    "PO_ID": "PO-B",
+    "Referensi_ID": "TRX-000009",
+    "Qty": 1,
+    "Alasan": "Retak / pecah",
+    "Cara_Penanganan": "Dibuang ke limbah"
+   },
+   {
+    "RS_ID": "RS-000009",
+    "Jenis": "Rework",
+    "Tahap": "Assembly",
+    "PO_ID": "PO-A",
+    "Referensi_ID": "TRX-000011",
+    "Qty": 1,
+    "Alasan": "Cat tidak rata",
+    "Cara_Penanganan": "Cat ulang"
+   }
+  ],
+  "ledgers": {
+   "PO-A": {
+    "status": "In Progress",
+    "bal": {
+     "P01": 0,
+     "P02": 0,
+     "P03": 0,
+     "P04": 0,
+     "P05": 5,
+     "P06": 1,
+     "P09": 0,
+     "P10": 0,
+     "P07": 14
+    },
+    "started": 20,
+    "wip": 20,
+    "fg": 0,
+    "errors": []
+   },
+   "PO-B": {
+    "status": "In Progress",
+    "bal": {
+     "P01": 0,
+     "P02": 0,
+     "P03": 0,
+     "P04": 3,
+     "P05": 1,
+     "P06": 2,
+     "P09": 0,
+     "P10": 0,
+     "P07": 41
+    },
+    "started": 50,
+    "wip": 47,
+    "fg": 0,
+    "errors": []
+   },
+   "PO-C": {
+    "status": "Released",
+    "bal": {
+     "P01": 0,
+     "P02": 0,
+     "P03": 0,
+     "P04": 0,
+     "P05": 0,
+     "P06": 0,
+     "P09": 0,
+     "P10": 0,
+     "P07": 0
+    },
+    "started": 0,
+    "wip": 0,
+    "fg": 0,
+    "errors": []
+   },
+   "PO-D": {
+    "status": "Released",
+    "bal": {
+     "P01": 0,
+     "P02": 0,
+     "P03": 0,
+     "P04": 0,
+     "P05": 0,
+     "P06": 0,
+     "P09": 0,
+     "P10": 0,
+     "P07": 0
+    },
+    "started": 0,
+    "wip": 0,
+    "fg": 0,
+    "errors": []
+   }
+  },
+  "options": {
+   "P01": {
+    "sisa": 56,
+    "choices": [],
+    "sizes": {},
+    "tanpaMapping": []
+   },
+   "P02": {
+    "sisa": 0,
+    "choices": [
+     {
+      "value": "Black",
+      "label": "Black (stok Buffing menunggu: 10 pcs)",
+      "tersedia": 10
+     }
+    ],
+    "sizes": {},
+    "tanpaMapping": []
+   },
+   "P03": {
+    "sisa": 0,
+    "choices": [
+     {
+      "value": "Decal BOB",
+      "label": "Decal BOB (cat Black menunggu: 0 pcs, kebutuhan: 34)",
+      "tersedia": 0
+     },
+     {
+      "value": "Decal Solid",
+      "label": "Decal Solid (cat Black menunggu: 0 pcs, kebutuhan: 22)",
+      "tersedia": 0
+     }
+    ],
+    "sizes": {},
+    "tanpaMapping": []
+   },
+   "P04": {
+    "sisa": 0,
+    "choices": [
+     {
+      "value": "Motif|BOB",
+      "label": "Motif - BOB (decal menunggu: 9, kebutuhan: 43)",
+      "tersedia": 9
+     },
+     {
+      "value": "Solid|Hitam",
+      "label": "Solid - Hitam (decal menunggu: 8, kebutuhan: 30)",
+      "tersedia": 8
+     }
+    ],
+    "sizes": {},
+    "tanpaMapping": [
+     "Solid - Pink"
+    ]
+   },
+   "P06": {
+    "sisa": 0,
+    "choices": [
+     {
+      "value": "Motif|BOB",
+      "label": "Motif - BOB (menunggu: 4 pcs)",
+      "tersedia": 4
+     },
+     {
+      "value": "Solid|Hitam",
+      "label": "Solid - Hitam (menunggu: 0 pcs)",
+      "tersedia": 0
+     },
+     {
+      "value": "Solid|Pink",
+      "label": "Solid - Pink (menunggu: 0 pcs)",
+      "tersedia": 0
+     }
+    ],
+    "sizes": {
+     "Motif|BOB": [
+      "M",
+      "L"
+     ],
+     "Solid|Hitam": [
+      "M"
+     ]
+    },
+    "tanpaMapping": []
+   }
+  }
+ }
+}

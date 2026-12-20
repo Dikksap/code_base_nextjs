@@ -96,15 +96,19 @@ export const penangananInputSchema = z.object({
   tanggal,
 });
 
-export const poolInputSchema = z.object({
-  stage: z.enum(["Buffing", "Basecoat", "Decal", "Topcoat"]),
-  key: optStr,
-  baseCoat: optStr,
-  qtyInput: qtyPos("Qty_Input"),
-  qtyOk: qtyNonNeg("Qty_OK"),
-  qtyScrap: qtyNonNeg("Qty_Scrap"),
+export const stageInputSchema = z.object({
+  proc: z.enum(["P01", "P02", "P03", "P04", "P06"]),
   operatorId: idStr("Operator"),
+  pick: optStr,
+  size: optStr,
+  qty: qtyPos("Jumlah"),
+  rework: qtyNonNeg("Rework"),
+  scrap: qtyNonNeg("Scrap"),
   note: optStr,
+  reworkReason: optStr,
+  reworkHandling: optStr,
+  scrapReason: optStr,
+  scrapHandling: optStr,
   tanggal,
 });
 

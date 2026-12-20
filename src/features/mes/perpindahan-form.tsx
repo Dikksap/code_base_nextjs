@@ -2,12 +2,13 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowLeftRight, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { submitMovementAction } from "./actions";
-import { ErrorList, Field, selectClass, textareaClass } from "./form-ui";
+import { ErrorList, Field, FormHeader, formCardClass, selectClass, textareaClass } from "./form-ui";
 import type { MovementCandidate, PoOption } from "./queries";
 
 interface OperatorOption {
@@ -88,16 +89,21 @@ export function PerpindahanForm({
 
   if (!pos.length || !selectedPo) {
     return (
-      <p className="rounded-lg border border-current/20 p-6 text-sm opacity-70">
-        Belum ada PO Released/In Progress. Admin membuat dan me-release PO di
-        halaman Master.
-      </p>
+      <EmptyState
+        icon={ArrowLeftRight}
+        title="Belum ada PO aktif"
+        description="Belum ada PO Released/In Progress. Admin membuat dan me-release PO di halaman Master."
+      />
     );
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-lg border border-current/20 p-6">
-      <h2 className="text-lg font-semibold">Input Perpindahan</h2>
+    <form onSubmit={submit} className={formCardClass}>
+      <FormHeader
+        icon={ArrowLeftRight}
+        title="Input Perpindahan"
+        description="Pindahkan unit antar proses sesuai alur yang ditentukan referensi."
+      />
       <ErrorList errors={errors} />
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -167,14 +173,16 @@ export function PerpindahanForm({
         </Field>
       </div>
 
-      <div className="space-y-2">
-        <Label>Keterangan</Label>
+      <Field label="Keterangan (opsional)">
         <textarea className={textareaClass} value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
-      </div>
+      </Field>
 
-      <Button type="submit" disabled={pending || !candidate}>
-        {pending ? "Menyimpan…" : "Simpan Perpindahan"}
-      </Button>
+      <div className="flex justify-end border-t pt-4">
+        <Button type="submit" disabled={pending || !candidate}>
+          {pending ? <Loader2 className="animate-spin" /> : <Save />}
+          {pending ? "Menyimpan…" : "Simpan Perpindahan"}
+        </Button>
+      </div>
     </form>
   );
 }

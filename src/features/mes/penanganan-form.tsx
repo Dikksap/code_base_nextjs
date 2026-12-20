@@ -2,12 +2,13 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { submitPenangananAction } from "./actions";
-import { ErrorList, Field, selectClass, textareaClass } from "./form-ui";
+import { ErrorList, Field, FormHeader, formCardClass, selectClass, textareaClass } from "./form-ui";
 
 export interface OpenScrapOption {
   id: string;
@@ -70,16 +71,21 @@ export function PenangananForm({
 
   if (!openScrap.length) {
     return (
-      <p className="rounded-lg border border-current/20 p-6 text-sm opacity-70">
-        Tidak ada item scrap terbuka. Item rework terbuka ditutup lewat
-        perpindahan RETURN ke QC 1.
-      </p>
+      <EmptyState
+        icon={RotateCcw}
+        title="Tidak ada item scrap terbuka"
+        description="Item rework terbuka ditutup lewat perpindahan RETURN ke QC 1."
+      />
     );
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-lg border border-current/20 p-6">
-      <h2 className="text-lg font-semibold">Tutup Penanganan Scrap</h2>
+    <form onSubmit={submit} className={formCardClass}>
+      <FormHeader
+        icon={RotateCcw}
+        title="Tutup Penanganan Scrap"
+        description="Catat jumlah unit scrap yang sudah ditangani."
+      />
       <ErrorList errors={errors} />
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -122,14 +128,16 @@ export function PenangananForm({
         </Field>
       </div>
 
-      <div className="space-y-2">
-        <Label>Keterangan</Label>
+      <Field label="Keterangan (opsional)">
         <textarea className={textareaClass} value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
-      </div>
+      </Field>
 
-      <Button type="submit" disabled={pending || !item}>
-        {pending ? "Menyimpan…" : "Simpan Penanganan"}
-      </Button>
+      <div className="flex justify-end border-t pt-4">
+        <Button type="submit" disabled={pending || !item}>
+          {pending ? <Loader2 className="animate-spin" /> : <Save />}
+          {pending ? "Menyimpan…" : "Simpan Penanganan"}
+        </Button>
+      </div>
     </form>
   );
 }

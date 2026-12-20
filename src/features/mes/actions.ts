@@ -12,7 +12,7 @@ import {
   operatorInputSchema,
   penangananInputSchema,
   poInputSchema,
-  poolInputSchema,
+  stageInputSchema,
   productInputSchema,
   productionInputSchema,
   qcInputSchema,
@@ -25,7 +25,7 @@ import {
   cancelTx,
   submitMovementTx,
   submitPenangananTx,
-  submitPoolTx,
+  submitStageTx,
   submitProductionTx,
   submitQcTx,
   submitShipmentTx,
@@ -116,13 +116,13 @@ export async function submitPenangananAction(input: unknown): Promise<MesActionR
   }
 }
 
-export async function submitPoolAction(input: unknown): Promise<MesActionResult> {
+export async function submitStageAction(input: unknown): Promise<MesActionResult> {
   const user = await requireUser();
   if (!user) return fail([SESSION_MSG]);
-  const parsed = poolInputSchema.safeParse(input);
+  const parsed = stageInputSchema.safeParse(input);
   if (!parsed.success) return fail(firstZodErrors(parsed.error));
   try {
-    return done(await submitPoolTx(parsed.data, user.email));
+    return done(await submitStageTx(parsed.data, user.email));
   } catch (e) {
     return dbError(e);
   }
