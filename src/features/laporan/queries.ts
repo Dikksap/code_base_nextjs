@@ -4,6 +4,7 @@ import { computeCapacity } from "@/domain/jadwal/kapasitas";
 import type { PoPlan } from "@/domain/jadwal/jadwal";
 import { demand } from "@/domain/jadwal/realisasi";
 import { jakartaDay } from "@/domain/jadwal/tanggal";
+import { act } from "@/domain/util";
 import { autoDaily, mergeDaily } from "@/domain/laporan/harian";
 import { DEFAULT_SETTINGS, type CapacityForm, type DivisionInput, type DivisionKey, type ScheduleSettings } from "@/domain/jadwal/types";
 import { db } from "@/lib/db";
@@ -34,10 +35,13 @@ export async function loadPlanning() {
   const plans: Record<string, PoPlan> = Object.fromEntries(
     poRows.map((p) => [p.id, { priority: p.priority, deadline: p.deadline ? key(p.deadline) : null }]),
   );
+  const realToday = jakartaDay(new Date());
   return {
     S, settings, form, capacity, holidays, plans,
     demand: demand(S, capacity),
-    today: jakartaDay(new Date()),
+    // Tahap pengembangan: bila ada transaksi bertanggal ke depan, laporan berjalan sampai tanggal itu (simulasi).
+    today: [realToday, ...[S.pool, S.prod, S.mov, S.qc, S.fg].flatMap((rows) => rows.filter(act).map((r) => jakartaDay(r.timestamp)))].sort().at(-1)!,
+    realToday,
     holidayList: holidayRows.map((h) => ({ date: key(h.date), name: h.name })),
     downtime: downtimeRows.map((d) => ({ ...d, day: jakartaDay(d.at) })),
     notes: noteRows.map((n) => ({ id: n.id, day: key(n.date), stage: n.stage, reason: n.reason })),

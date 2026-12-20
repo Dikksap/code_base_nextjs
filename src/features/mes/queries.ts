@@ -167,7 +167,7 @@ export function qcQueue(S: Snapshot): QcQueueItem[] {
     openPoOptions(S).flatMap((po) =>
       qcCandidates(S, po.id, stage).map((c) => ({
         poId: po.id, batchId: po.batchId, productId: c.productId, stage, refId: c.refId, remaining: c.remaining,
-        label: `${stage} | ${labelAt(S, c.productId, stage)} | menunggu ${c.remaining} unit | ${po.id}`,
+        label: `${stage} | ${labelAt(S, c.productId, stage)} | menunggu ${c.remaining} unit | ${po.id} (${stamp([...S.prod, ...S.mov].find((r) => r.id === c.refId)!.timestamp).slice(5)})`,
       })),
     ),
   );

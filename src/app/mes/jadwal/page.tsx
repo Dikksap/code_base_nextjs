@@ -54,9 +54,13 @@ export default async function JadwalPage({ searchParams }: { searchParams: Promi
   const last = ends.length === rows.length ? ends.at(-1) : undefined;
   const span = first && ends.length ? Math.max(1, diffDays(ends.at(-1)!, first)) : 1;
   const late = rows.filter((r) => r.status === "Terlambat").length;
+  const finished = progress.flatMap((r) => r.finishedOn ?? []).sort();
+  const allDone = finished.length === progress.length;
   const tiles = [
-    { label: "Mulai produksi", value: day(first ?? null), hint: "PO urutan pertama" },
-    { label: "Estimasi selesai semua", value: day(last ?? null), hint: first && last ? `${diffDays(last, first) + 1} hari kalender` : "sebagian di luar kalender" },
+    { label: "Mulai produksi", value: day(progress.flatMap((r) => r.start ?? []).sort()[0] ?? null), hint: "PO urutan pertama" },
+    allDone
+      ? { label: "Selesai semua", value: fmtDay(finished.at(-1)!), hint: `${progress.length} PO selesai` }
+      : { label: "Estimasi selesai semua", value: day(last ?? null), hint: first && last ? `${diffDays(last, first) + 1} hari kalender` : "sebagian di luar kalender" },
     { label: "Dijadwalkan", value: `${rows.length} PO`, hint: `${num(rows.reduce((t, r) => t + r.remaining, 0))} pcs belum jadi` },
     { label: "Terlambat", value: `${late} PO`, hint: rows.every((r) => !r.deadline) ? "belum ada deadline diisi" : "dibanding deadline" },
   ];

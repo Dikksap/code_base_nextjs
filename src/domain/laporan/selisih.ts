@@ -45,7 +45,7 @@ function breakdown(
   const upstream = Math.min(gap - lostDowntime - lostQc, shortage);
   const byCause = DOWNTIME_CAUSES.map((c) => ({ c, m: sum(dt.filter((d) => d.cause === c), (d) => d.minutes) }));
   const top = byCause.reduce((a, b) => (b.m > a.m ? b : a));
-  const notes = input.notes.filter((n) => n.stage === name && n.day >= from && n.day <= to).map((n) => n.reason).join("; ");
+  const notes = [...new Set(input.notes.filter((n) => n.stage === name && n.day >= from && n.day <= to).map((n) => n.reason))].join("; ");
   return {
     stage: name, target, actual, gap, dtMinutes, perMinute, lostDowntime, lostQc, upstream,
     unexplained: gap - lostDowntime - lostQc - upstream,

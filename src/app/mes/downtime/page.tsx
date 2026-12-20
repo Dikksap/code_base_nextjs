@@ -20,7 +20,7 @@ export default async function DowntimePage() {
     <Page>
       <PageHeader icon={TimerOff} title="Downtime" description="Dipakai analisis selisih untuk menghitung unit yang hilang." />
       <ActionForm action={addDowntimeAction} submit="Simpan downtime" className={`${formCardClass} grid items-end gap-4 space-y-0 sm:grid-cols-3`}>
-        <Field label="Tanggal"><Input type="date" name="date" defaultValue={p.today} required /></Field>
+        <Field label="Tanggal"><Input type="date" name="date" defaultValue={p.realToday} required /></Field>
         <Field label="Tahap">
           <select name="processId" required className={selectClass}>
             {processes.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}

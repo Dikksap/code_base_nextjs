@@ -39,7 +39,7 @@ export default async function DataHarianPage() {
     <Page>
       <PageHeader icon={NotebookPen} title="Data Hasil Harian per Divisi" description="Terisi otomatis dari transaksi. Formulir di bawah hanya untuk koreksi atau data lama: isian manual menggantikan hitungan otomatis pada tanggal dan divisi yang sama." />
       <ActionForm action={saveDailyAction} submit="Simpan" className={`${formCardClass} grid items-end gap-4 space-y-0 sm:grid-cols-3`}>
-        <Field label="Tanggal"><Input type="date" name="date" defaultValue={p.today} required /></Field>
+        <Field label="Tanggal"><Input type="date" name="date" defaultValue={p.realToday} required /></Field>
         <Field label="Divisi">
           <select name="division" required className={selectClass}>
             {DIVISIONS.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}

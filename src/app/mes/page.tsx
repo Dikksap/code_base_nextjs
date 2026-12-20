@@ -69,7 +69,7 @@ export default async function MesDashboardPage({ searchParams }: { searchParams:
       <PageHeader
         icon={LayoutDashboard}
         title="Dashboard Produksi"
-        description={`Sama dengan tab DASHBOARD pada sheet. Hari ini ${fmtDay(p.today)}.`}
+        description={`Sama dengan tab DASHBOARD pada sheet. ${p.today === p.realToday ? "Hari ini" : "Simulasi: data sampai"} ${fmtDay(p.today)}.`}
         actions={
           <Button asChild size="sm">
             <Link href="/mes/input/buffing">

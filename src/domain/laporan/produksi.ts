@@ -70,6 +70,14 @@ export function byStage(S: Snapshot, range: Range): StageRow[] {
   const poolWip: Record<string, number> = {
     Buffing: pool.buf, Basecoat: sum(Object.values(pool.cat), (v) => v), Decal: sum(Object.values(pool.decal), (v) => v),
   };
+  // Buffing/Basecoat/Decal dikerjakan sebagai stok bersama; catatan per PO di tahap itu hanya alokasinya.
+  const pooled = (stage: "Buffing" | "Basecoat" | "Decal", pid: string): StageRow => {
+    const rows = S.pool.filter((r) => act(r) && r.stage === stage && inRange(r.timestamp, range));
+    return {
+      stage, input: sum(rows, (r) => r.qtyInput), ok: sum(rows, (r) => r.qtyOk),
+      rework: 0, scrap: sum(rows, (r) => r.qtyScrap), wip: bal(pid) + (poolWip[stage] ?? 0),
+    };
+  };
   const production = (stage: string, pid: string): StageRow => {
     const rows = prod.filter((r) => r.processId === pid);
     return {
@@ -85,7 +93,7 @@ export function byStage(S: Snapshot, range: Range): StageRow[] {
     };
   };
   return [
-    production("Buffing", P.BUFFING), production("Basecoat", P.BASECOAT), production("Decal", P.DECAL),
+    pooled("Buffing", P.BUFFING), pooled("Basecoat", P.BASECOAT), pooled("Decal", P.DECAL),
     production("Topcoat", P.TOPCOAT), check("QC 1", P.QC1), production("Assembly", P.ASSEMBLY), check("QC 2", P.QC2),
     { stage: "Rework (area)", input: 0, ok: 0, rework: 0, scrap: 0, wip: bal(P.REWORK) },
   ];
