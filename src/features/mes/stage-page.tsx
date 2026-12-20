@@ -1,5 +1,5 @@
 import { Factory } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader, pageContainerClass } from "@/components/page-header";
 import { colorMap, stageOptions } from "@/domain/stage";
 import { colorsList, loadSnapshotDb, reasonsByKind } from "./queries";
 import { StageForm } from "./stage-form";
@@ -17,7 +17,7 @@ export async function StagePage({ proc }: { proc: string }) {
   const options = stageOptions(S, colorMap(colors), proc);
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 space-y-8 px-4 py-8 lg:px-8">
+    <main className={pageContainerClass}>
       <PageHeader icon={Factory} title={options.title} description={DESCRIPTIONS[proc]} />
       <StageForm proc={proc} options={options} reasons={reasons} />
     </main>

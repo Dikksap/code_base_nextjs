@@ -3,9 +3,9 @@ import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { reworkScrapReport, type Share } from "@/domain/laporan/rework";
-import { num, pct } from "@/features/laporan/format";
+import { isDay, num, pct } from "@/features/laporan/format";
 import { loadPlanning } from "@/features/laporan/queries";
-import { FilterBar, Page, Report, isDay } from "@/features/laporan/report";
+import { FilterBar, Page, Report } from "@/features/laporan/report";
 import { Field, fmtDate } from "@/features/mes/form-ui";
 
 export const metadata = { title: "Laporan Rework & Scrap — MES" };

@@ -58,6 +58,15 @@ describe("impor", () => {
     expect(warnings.join()).toContain("Gudang");
   });
 
+  it("membaca LOG_AUDIT", () => {
+    const { data, errors } = buildPlan({
+      ...workbook(),
+      LOG_AUDIT: [["Log_ID", "Timestamp", "User", "Aksi", "Sheet", "Record_ID", "Alasan", "Detail"], ["LOG-000001", 46357.5, "a@b.c", "CANCEL", "X", "TRX-000001", "salah", "d"]],
+    });
+    expect(errors).toEqual([]);
+    expect(data.audit).toMatchObject([{ actor: "a@b.c", action: "CANCEL", record: "TRX-000001", reason: "salah", detail: "d" }]);
+  });
+
   it("dry-run tidak menyentuh database", async () => {
     const db = new Proxy({}, { get: () => { throw new Error("database disentuh"); } });
     await expect(applyPlan(db as never, buildPlan(workbook()).data, false)).resolves.toBe(false);

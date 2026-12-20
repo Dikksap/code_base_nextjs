@@ -6,6 +6,7 @@ import { DIVISIONS, defaultDivision } from "@/domain/jadwal/types";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { firstZodErrors, type MesActionResult } from "@/features/mes/schema";
+import { loadPlanning } from "./queries";
 
 const fail = (errors: string[]): MesActionResult => ({ ok: false, errors });
 
@@ -127,7 +128,9 @@ export async function saveDailyAction(_: MesActionResult | null, data: FormData)
 /** "Pakai rata-rata ke formulir kapasitas": kolom I dan J sheet DATA_HARIAN. */
 export async function applyAveragesAction(_: MesActionResult | null, data: FormData) {
   return run(data, z.object({}), true, async () => {
-    const rows = await db.dailyCapacityLog.findMany({ where: { dayType: "HARI_PENUH" } });
+    // Hari ini belum selesai, jadi hitungan otomatisnya belum ikut dirata-rata.
+    const { daily, today } = await loadPlanning();
+    const rows = daily.filter((r) => r.dayType === "HARI_PENUH" && !(r.auto && r.day === today));
     let n = 0;
     for (const { key } of DIVISIONS) {
       const own = rows.filter((r) => r.division === key);

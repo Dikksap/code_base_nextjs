@@ -62,20 +62,29 @@ export const movementInputSchema = z.object({
   tanggal,
 });
 
+const reasonLine = z.object({
+  reason: idStr("Alasan"),
+  handling: idStr("Penanganan"),
+  qty: qtyPos("Jumlah per alasan"),
+});
+
 export const qcInputSchema = z.object({
-  poId: idStr("PO"),
-  batchId: idStr("Batch"),
-  productId: idStr("Produk"),
   stage: z.enum(["QC 1", "QC 2"], { error: 'QC_Stage harus "QC 1" atau "QC 2".' }),
-  refId: idStr("Referensi"),
   operatorId: idStr("Operator"),
-  qtyCheck: qtyPos("Qty_Check"),
-  qtyPass: qtyNonNeg("Qty_Pass"),
-  qtyRework: qtyNonNeg("Qty_Rework"),
-  qtyScrap: qtyNonNeg("Qty_Scrap"),
   note: optStr,
   tanggal,
-  ...reasons,
+  items: z
+    .array(z.object({
+      poId: idStr("PO"),
+      batchId: idStr("Batch"),
+      productId: idStr("Produk"),
+      refId: idStr("Referensi"),
+      qtyCheck: qtyPos("Qty_Check"),
+      reworkLines: z.array(reasonLine),
+      scrapLines: z.array(reasonLine),
+    }))
+    .min(1, "Centang minimal satu barang.")
+    .refine((items) => new Set(items.map((i) => i.refId)).size === items.length, "Barang yang sama tercantum dua kali."),
 });
 
 export const shipmentInputSchema = z.object({

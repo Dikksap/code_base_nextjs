@@ -42,22 +42,22 @@ async function MesShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen w-full bg-background">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card lg:flex">
-        <div className="flex h-16 items-center border-b px-5">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r bg-card lg:flex">
+        <div className="flex h-14 items-center border-b px-4">
           <Brand href="/mes" />
         </div>
         <MesSidebarNav isAdmin={user.role === "ADMIN"} />
-        <div className="space-y-3 border-t p-3">
-          <div className="flex items-center gap-3 rounded-lg px-2 py-1.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+        <div className="space-y-2 border-t p-2.5">
+          <div className="flex items-center gap-2.5 rounded-lg px-2 py-1">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
               {initials}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{user.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+              <p className="truncate text-[13px] font-medium">{user.name}</p>
+              <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5">
             <Button asChild variant="outline" size="sm">
               <Link href="/beranda">
                 <Home />
@@ -80,7 +80,7 @@ async function MesShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-card/85 px-4 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-card/85 px-4 backdrop-blur lg:hidden">
           <Brand href="/mes" />
           <MesMobileNav
             isAdmin={user.role === "ADMIN"}

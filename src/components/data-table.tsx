@@ -93,7 +93,7 @@ export interface DataTableProps<T extends RowData> {
   toolbar?: ReactNode;
 }
 
-const PAGE_SIZES = [10, 25, 50];
+const PAGE_SIZES = [10, 25, 50, 100];
 
 export function DataTable<T extends RowData>({
   data,
@@ -139,8 +139,8 @@ export function DataTable<T extends RowData>({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative w-full sm:w-72">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <div className="relative w-full sm:w-80">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={globalFilter}
@@ -150,7 +150,7 @@ export function DataTable<T extends RowData>({
             }}
             placeholder={searchPlaceholder}
             aria-label={searchLabel}
-            className="pl-9"
+            className="h-9 pl-9"
           />
         </div>
         {toolbar ? <div className="sm:ml-auto">{toolbar}</div> : null}
@@ -223,7 +223,7 @@ export function DataTable<T extends RowData>({
         </Table>
       </Card>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="tabular-nums">
           {filteredCount === data.length
             ? `${data.length} ${itemLabel}`
@@ -233,7 +233,7 @@ export function DataTable<T extends RowData>({
           <label className="flex items-center gap-2 text-xs">
             <span className="whitespace-nowrap">Baris</span>
             <select
-              className="select-field h-8 w-16 rounded-md border border-input bg-card py-1 pl-2.5 text-xs text-foreground shadow-sm transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+              className="select-field h-8 w-20 rounded-md border border-input bg-card py-1 pl-2.5 text-xs text-foreground shadow-sm transition-colors focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
               aria-label="Baris per halaman"
               value={pagination.pageSize}
               onChange={(e) => {

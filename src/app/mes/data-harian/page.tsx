@@ -24,7 +24,7 @@ export default async function DataHarianPage() {
   const label = (key: string) => DIVISIONS.find((d) => d.key === key)?.label ?? key;
   const summary = DIVISIONS.map(({ key, label: name }) => {
     const own = p.daily.filter((r) => r.division === key);
-    const full = own.filter((r) => r.dayType === "HARI_PENUH");
+    const full = own.filter((r) => r.dayType === "HARI_PENUH" && !(r.auto && r.day === p.today));
     const values = full.map((r) => r.processed);
     const processed = values.reduce((a, b) => a + b, 0);
     const ok = full.reduce((t, r) => t + r.ok, 0);
@@ -37,7 +37,7 @@ export default async function DataHarianPage() {
   });
   return (
     <Page>
-      <PageHeader icon={NotebookPen} title="Data Hasil Harian per Divisi" description="Satu baris per divisi per hari; menyimpan tanggal dan divisi yang sama akan memperbarui barisnya." />
+      <PageHeader icon={NotebookPen} title="Data Hasil Harian per Divisi" description="Terisi otomatis dari transaksi. Formulir di bawah hanya untuk koreksi atau data lama: isian manual menggantikan hitungan otomatis pada tanggal dan divisi yang sama." />
       <ActionForm action={saveDailyAction} submit="Simpan" className={`${formCardClass} grid items-end gap-4 space-y-0 sm:grid-cols-3`}>
         <Field label="Tanggal"><Input type="date" name="date" defaultValue={p.today} required /></Field>
         <Field label="Divisi">
@@ -63,8 +63,8 @@ export default async function DataHarianPage() {
       <ActionForm action={applyAveragesAction} submit="Pakai rata-rata ke formulir kapasitas" variant="outline" />
       <Report
         title="Baris data" csv="data-harian"
-        head={["Tanggal", "Divisi", "Jenis hari", "Diproses", "OK", "Reject", "Reject %", "Catatan"]}
-        rows={p.daily.map((r) => [fmtDay(r.day), label(r.division), DAY_TYPES[r.dayType], r.processed, r.ok, r.processed - r.ok, r.processed ? pct((r.processed - r.ok) / r.processed) : "-", r.note || "-"])}
+        head={["Tanggal", "Divisi", "Jenis hari", "Diproses", "OK", "Reject", "Reject %", "Sumber", "Catatan"]}
+        rows={p.daily.map((r) => [fmtDay(r.day), label(r.division), DAY_TYPES[r.dayType], r.processed, r.ok, r.processed - r.ok, r.processed ? pct((r.processed - r.ok) / r.processed) : "-", r.auto ? "Otomatis" : "Manual", r.note || "-"])}
       />
     </Page>
   );

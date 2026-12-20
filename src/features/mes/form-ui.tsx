@@ -10,7 +10,7 @@ export const textareaClass =
   "flex min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const formCardClass =
-  "space-y-5 rounded-xl border bg-card p-5 text-card-foreground shadow-sm sm:p-6";
+  "space-y-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-5";
 
 export function FormHeader({
   icon: IconComponent,
@@ -22,13 +22,13 @@ export function FormHeader({
   description?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3 border-b pb-4">
+    <div className="flex items-start gap-2.5 border-b pb-3">
       {IconComponent ? (
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <IconComponent className="size-4" />
         </div>
       ) : null}
-      <div className="space-y-1">
+      <div className="space-y-0.5">
         <h2 className="text-base font-semibold tracking-tight">{title}</h2>
         {description ? (
           <div className="text-sm leading-relaxed text-muted-foreground">{description}</div>

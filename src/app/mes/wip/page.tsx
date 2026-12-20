@@ -1,6 +1,6 @@
 import { Layers } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { productLabel } from "@/domain/rs";
+import { colorLabel } from "@/domain/rs";
 import { WIP_STAGES, poolWipReport, wipByPo, type PoolLine } from "@/domain/laporan/wip";
 import { num } from "@/features/laporan/format";
 import { loadPlanning } from "@/features/laporan/queries";
@@ -22,7 +22,7 @@ export default async function WipPage() {
       <Report
         title="WIP per PO" csv="wip-per-po"
         head={["PO", "Batch", "Produk", ...WIP_STAGES.map((s) => s.label), "Rework Open", "Total WIP", "Posisi terakhir", "Status", "Target", "Qty Started", "Qty FG", "Selisih", "Cek saldo"]}
-        rows={byPo.map((r) => [r.poId, r.batchId, productLabel(S, r.productId), ...r.stages, r.reworkOpen, r.total, r.position, r.status, r.target, r.started, r.fg, r.diff, r.check])}
+        rows={byPo.map((r) => [r.poId, r.batchId, colorLabel(S, r.productId), ...r.stages, r.reworkOpen, r.total, r.position, r.status, r.target, r.started, r.fg, r.diff, r.check])}
       />
       <Report title="Stok bersama per tahap" csv="stok-bersama" head={["Tahap", ...poolHead]} rows={lines(pool.stages)} description={`Total WIP stok bersama ${num(pool.total)}. Cek rincian: ${pool.check}.`} />
       <Report title="Rincian Basecoat per cat dasar" head={["Cat dasar", ...poolHead]} rows={lines(pool.baseCoats)} />

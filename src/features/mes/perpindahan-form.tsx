@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeftRight, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { submitMovementAction } from "./actions";
 import { ErrorList, Field, FormHeader, formCardClass, selectClass, textareaClass } from "./form-ui";
-import type { MovementCandidate, PoOption } from "./queries";
+import type { MovementQueueItem } from "./queries";
 
 interface OperatorOption {
   id: string;
@@ -17,62 +17,46 @@ interface OperatorOption {
   active: boolean;
 }
 
-type MovType = "NORMAL" | "REWORK" | "RETURN";
-const TYPES: { value: MovType; label: string; hint: string }[] = [
-  { value: "NORMAL", label: "NORMAL (proses berikutnya)", hint: "QC 2 Pass tidak dipindah; otomatis menjadi FG." },
-  { value: "REWORK", label: "REWORK (ke area Rework P10)", hint: "Dari hasil produksi/QC yang dinyatakan rework." },
-  { value: "RETURN", label: "RETURN (Rework → QC 1)", hint: "Menutup item rework secara otomatis." },
-];
-
 export function PerpindahanForm({
-  pos,
-  selectedPo,
-  candidates,
+  queue,
   operators,
-  productLabels,
-  processNames,
 }: {
-  pos: PoOption[];
-  selectedPo: PoOption | null;
-  candidates: MovementCandidate[];
+  queue: MovementQueueItem[];
   operators: OperatorOption[];
-  productLabels: Record<string, string>;
-  processNames: Record<string, string>;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [errors, setErrors] = useState<string[]>([]);
 
-  const [type, setType] = useState<MovType>("NORMAL");
   const [refKey, setRefKey] = useState("");
   const [operatorId, setOperatorId] = useState("");
   const [qty, setQty] = useState("");
   const [note, setNote] = useState("");
   const [tanggal, setTanggal] = useState("");
 
-  const typeCandidates = useMemo(
-    () => candidates.filter((c) => c.type === type),
-    [candidates, type],
-  );
-  const candidate = useMemo(
-    () => typeCandidates.find((c) => `${c.type}|${c.refId}` === refKey),
-    [typeCandidates, refKey],
-  );
+  const item = queue.find((c) => `${c.type}|${c.refId}` === refKey);
+  const waiting = (type: MovementQueueItem["type"]) => queue.filter((c) => c.type === type).reduce((t, c) => t + c.remaining, 0);
+
+  function pick(key: string) {
+    setRefKey(key);
+    setErrors([]);
+    setQty(String(queue.find((c) => `${c.type}|${c.refId}` === key)?.remaining ?? ""));
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setErrors([]);
-    if (!selectedPo || !candidate) return;
+    if (!item) return;
     startTransition(async () => {
       const res = await submitMovementAction({
-        poId: selectedPo.id,
-        batchId: selectedPo.batchId,
-        productId: candidate.productId,
-        fromProcess: candidate.fromProcess,
-        toProcess: candidate.toProcess,
-        type: candidate.type,
+        poId: item.poId,
+        batchId: item.batchId,
+        productId: item.productId,
+        fromProcess: item.fromProcess,
+        toProcess: item.toProcess,
+        type: item.type,
         qty: Number(qty),
-        refId: candidate.refId,
+        refId: item.refId,
         operatorId: operatorId || undefined,
         note: note.trim() || undefined,
         tanggal: tanggal || undefined,
@@ -87,12 +71,12 @@ export function PerpindahanForm({
     });
   }
 
-  if (!pos.length || !selectedPo) {
+  if (!queue.length) {
     return (
       <EmptyState
         icon={ArrowLeftRight}
-        title="Belum ada PO aktif"
-        description="Belum ada PO Released/In Progress. Admin membuat dan me-release PO di halaman Master."
+        title="Semua sudah dipindahkan"
+        description="Belum ada yang perlu dipindahkan. Daftar terisi lagi setelah ada input produksi atau QC."
       />
     );
   }
@@ -102,73 +86,32 @@ export function PerpindahanForm({
       <FormHeader
         icon={ArrowLeftRight}
         title="Input Perpindahan"
-        description="Pindahkan unit antar proses sesuai alur yang ditentukan referensi."
+        description={`Perlu dipindahkan: ke Rework ${waiting("REWORK")} | kembali ke QC 1 ${waiting("RETURN")} | lanjut proses ${waiting("NORMAL")} unit.`}
       />
       <ErrorList errors={errors} />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Field label="PO">
-          <select
-            className={selectClass}
-            value={selectedPo.id}
-            onChange={(e) => router.push(`/mes/perpindahan?po=${e.target.value}`)}
-          >
-            {pos.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.id} • {p.productLabel} • Target {p.target}
-              </option>
-            ))}
-          </select>
+      <Field label="1. Pilih perpindahan yang akan dicatat">
+        <select className={selectClass} value={item ? refKey : ""} onChange={(e) => pick(e.target.value)}>
+          <option value="">— Pilih perpindahan —</option>
+          {queue.map((c) => (
+            <option key={`${c.type}|${c.refId}`} value={`${c.type}|${c.refId}`}>{c.label}</option>
+          ))}
+        </select>
+      </Field>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Field label="2. Jumlah unit dipindah" hint={item ? `Sisa: ${item.remaining}` : undefined}>
+          <Input type="number" min={1} max={item?.remaining} step={1} value={qty} onChange={(e) => setQty(e.target.value)} required />
         </Field>
-        <Field label="Jenis perpindahan" hint={TYPES.find((t) => t.value === type)?.hint}>
-          <select
-            className={selectClass}
-            value={type}
-            onChange={(e) => {
-              setType(e.target.value as MovType);
-              setRefKey("");
-            }}
-          >
-            {TYPES.map((t) => (
-              <option key={t.value} value={t.value}>{t.label}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Transaksi referensi" hint={`Sisa tersedia: ${typeCandidates.length} referensi ${type}.`}>
-          <select className={selectClass} value={refKey} onChange={(e) => setRefKey(e.target.value)}>
-            <option value="">— Pilih referensi —</option>
-            {typeCandidates.map((c) => (
-              <option key={`${c.type}|${c.refId}`} value={`${c.type}|${c.refId}`}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Alur (otomatis dari referensi)">
-          <Input
-            readOnly
-            value={
-              candidate
-                ? `${candidate.fromProcess} ${processNames[candidate.fromProcess] ?? ""} → ${candidate.toProcess} ${processNames[candidate.toProcess] ?? ""}`
-                : "— pilih referensi —"
-            }
-          />
-        </Field>
-        <Field label="Produk (dari referensi)">
-          <Input readOnly value={candidate ? (productLabels[candidate.productId] ?? candidate.productId) : "—"} />
-        </Field>
-        <Field label="Operator">
+        <Field label="3. Operator">
           <select className={selectClass} value={operatorId} onChange={(e) => setOperatorId(e.target.value)}>
             <option value="">— Pilih operator —</option>
             {operators.map((o) => (
-              <option key={o.id} value={o.id}>{o.name} ({o.id})</option>
+              <option key={o.id} value={o.id}>{o.name}</option>
             ))}
           </select>
         </Field>
-        <Field label="Qty" hint={candidate ? `Maksimum sisa referensi: ${candidate.remaining}` : undefined}>
-          <Input type="number" min={0} step={1} value={qty} onChange={(e) => setQty(e.target.value)} required />
-        </Field>
-        <Field label="Tanggal (opsional)">
+        <Field label="Tanggal (kosong = sekarang)">
           <Input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
         </Field>
       </div>
@@ -178,7 +121,7 @@ export function PerpindahanForm({
       </Field>
 
       <div className="flex justify-end border-t pt-4">
-        <Button type="submit" disabled={pending || !candidate}>
+        <Button type="submit" disabled={pending || !item}>
           {pending ? <Loader2 className="animate-spin" /> : <Save />}
           {pending ? "Menyimpan…" : "Simpan Perpindahan"}
         </Button>

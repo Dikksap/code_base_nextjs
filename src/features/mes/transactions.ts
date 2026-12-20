@@ -10,6 +10,7 @@ import type {
   QcInput,
 } from "@/domain/validate";
 import type { ReasonInput } from "@/domain/types";
+import type { ReasonLine } from "@/domain/types";
 import { colorMap, runStage, type StageInput } from "@/domain/stage";
 import { nextId } from "@/domain/util";
 import { db } from "@/lib/db";
@@ -69,7 +70,13 @@ async function runEngineTx(
 
 export type ProductionFormInput = ProdInput & ReasonInput & { tanggal?: string };
 export type MovementFormInput = MovInput & { tanggal?: string };
-export type QcFormInput = QcInput & ReasonInput & { tanggal?: string };
+export interface QcFormInput {
+  stage: "QC 1" | "QC 2";
+  operatorId: string;
+  note?: string;
+  tanggal?: string;
+  items: (Pick<QcInput, "poId" | "batchId" | "productId" | "refId"> & { qtyCheck: number; reworkLines: ReasonLine[]; scrapLines: ReasonLine[] })[];
+}
 export type PenangananFormInput = PenangananInput & { tanggal?: string };
 export type CancelKind = "prod" | "mov" | "qc" | "ship" | "rsh";
 
@@ -79,8 +86,22 @@ export const submitProductionTx = (input: ProductionFormInput, actor: string) =>
 export const submitMovementTx = (input: MovementFormInput, actor: string) =>
   runEngineTx((eng) => eng.submitMovement(input), actor);
 
-export const submitQcTx = (input: QcFormInput, actor: string) =>
-  runEngineTx((eng) => eng.submitQC(input), actor);
+/** Satu sesi QC bisa berisi beberapa barang; semuanya tersimpan atau tidak sama sekali. */
+export const submitQcTx = ({ items, ...session }: QcFormInput, actor: string) =>
+  runEngineTx((eng) => {
+    const ids: string[] = [];
+    for (const item of items) {
+      const total = (lines: ReasonLine[]) => lines.reduce((t, l) => t + l.qty, 0);
+      const qtyRework = total(item.reworkLines), qtyScrap = total(item.scrapLines);
+      const result = eng.submitQC({ ...session, ...item, qtyRework, qtyScrap, qtyPass: item.qtyCheck - qtyRework - qtyScrap });
+      if (!result.ok) {
+        const errors = result.errors.map((e) => `${item.poId} (${item.refId}): ${e}`);
+        return { ok: false, errors, message: errors.join("\n") };
+      }
+      ids.push(result.fgId ? `${result.id} + ${result.fgId}` : result.id!);
+    }
+    return { ok: true, id: ids[0], errors: [], message: `QC tersimpan untuk ${items.length} barang: ${ids.join(", ")}` };
+  }, actor);
 
 export const submitPenangananTx = (input: PenangananFormInput, actor: string) =>
   runEngineTx((eng) => eng.submitPenanganan(input), actor);

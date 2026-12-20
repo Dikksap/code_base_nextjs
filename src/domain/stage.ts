@@ -7,7 +7,7 @@ import { DUP_WINDOW_MIN, GROUP_SIZE, ID_PREFIX, PO_OPEN } from './config';
 import { MesEngine, type Result } from './engine';
 import { cloneSnap, ledger } from './ledger';
 import { openDemand, poolStock, poolUnits, poRemain } from './pool';
-import { buildRsRows, productLabel, rsCheck, type RsSource } from './rs';
+import { buildRsRows, colorLabel, productLabel, rsCheck, type RsSource } from './rs';
 import type { Num, PoolRow, ProductionOrder, ReasonInput, Snapshot } from './types';
 import { act, byId, effectiveNow, isInt, nextId, num, sum } from './util';
 import type { MovInput, ProdInput } from './validate';
@@ -302,7 +302,7 @@ export function planStage(S: Snapshot, W: ColorMap, d: StageInput, rank: Rank, n
     return S.products.find((p) => p.active && p.name === g.name && p.variant === g.variant && p.color === g.color && p.size === d.size)?.id;
   });
   const missing = sized.findIndex((id) => !id);
-  if (missing >= 0) return reject(`Ukuran ${d.size} belum ada di Master Produk untuk ${productLabel(S, plan[missing]!.po.productId)}.`);
+  if (missing >= 0) return reject(`Ukuran ${d.size} belum ada di Master Produk untuk ${colorLabel(S, plan[missing]!.po.productId)}.`);
 
   const auto = 'Otomatis dari Input Assembly';
   plan.forEach(({ po, qty, pieces }, i) => {

@@ -1,78 +1,103 @@
-/** Blok tabel laporan sisi server: angka rata kanan dan diformat id-ID, CSV opsional. */
-import { Card } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+"use client";
+
+import { useMemo, type ReactNode } from "react";
+import {
+  DataTable,
+  createDataColumnHelper,
+  type DataTableColumn,
+} from "@/components/data-table";
+import { pageContainerClass } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
 import { CsvButton } from "./csv-button";
 import { num1 } from "./format";
 
 export type ReportCell = string | number;
 
+type ReportRow = { id: string; cells: ReportCell[] };
+
+const reportRowHelper = createDataColumnHelper<ReportRow>();
+
+/**
+ * Tabel laporan berbasis TanStack Table: lebar penuh, pencarian, urut kolom,
+ * paginasi, angka rata kanan & terformat id-ID, serta unduh CSV opsional.
+ */
 export function Report({
-  title, description, head, rows, csv, empty = "Belum ada data.",
+  title,
+  description,
+  head,
+  rows,
+  csv,
+  empty = "Belum ada data.",
 }: {
   title?: string;
-  description?: React.ReactNode;
+  description?: ReactNode;
   head: string[];
   rows: ReportCell[][];
   csv?: string;
   empty?: string;
 }) {
+  const data = useMemo<ReportRow[]>(
+    () => rows.map((cells, i) => ({ id: String(i), cells })),
+    [rows],
+  );
+
+  const columns = useMemo<DataTableColumn<ReportRow>[]>(() => {
+    return head.map((label, i) => {
+      const numeric = rows.some((r) => typeof r[i] === "number");
+      return reportRowHelper.accessor((row) => row.cells[i] ?? "", {
+        id: `c${i}`,
+        header: label,
+        sortFn: numeric ? "basic" : "text",
+        meta: numeric ? { align: "right" } : undefined,
+        cell: ({ getValue }) => {
+          const value = getValue();
+          if (typeof value === "number") return num1(value);
+          return value || "—";
+        },
+      });
+    }) as DataTableColumn<ReportRow>[];
+  }, [head, rows]);
+
   return (
-    <section className="space-y-3">
-      {title || csv ? (
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            {title ? <h2 className="text-lg font-semibold tracking-tight">{title}</h2> : null}
-            {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
-          </div>
-          {csv ? <CsvButton name={csv} head={head} rows={rows} /> : null}
+    <section className="space-y-2">
+      {title || description ? (
+        <div className="min-w-0">
+          {title ? (
+            <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+          ) : null}
+          {description ? (
+            <p className="text-sm text-muted-foreground">{description}</p>
+          ) : null}
         </div>
       ) : null}
-      <Card className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              {head.map((h, i) => (
-                <TableHead key={`${i}-${h}`} className={typeof rows[0]?.[i] === "number" ? "text-right" : undefined}>{h}</TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={head.length} className="py-8 text-center text-muted-foreground">{empty}</TableCell>
-              </TableRow>
-            ) : (
-              rows.map((row, r) => (
-                <TableRow key={r}>
-                  {row.map((v, i) => (
-                    <TableCell key={i} className={typeof v === "number" ? "text-right tabular-nums" : undefined}>
-                      {typeof v === "number" ? num1(v) : v}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
+      <DataTable
+        data={data}
+        columns={columns}
+        getRowId={(row) => row.id}
+        searchPlaceholder="Cari di tabel…"
+        searchLabel={`Cari ${title ?? "data"}`}
+        itemLabel="baris"
+        emptyMessage={empty}
+        initialPageSize={25}
+        toolbar={csv ? <CsvButton name={csv} head={head} rows={rows} /> : undefined}
+      />
     </section>
   );
 }
 
 /** Filter GET sederhana; nilai aktif ikut di URL. */
-export function FilterBar({ children }: { children: React.ReactNode }) {
+export function FilterBar({ children }: { children: ReactNode }) {
   return (
-    <form method="get" className="flex flex-wrap items-end gap-3">
+    <form
+      method="get"
+      className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3 shadow-sm"
+    >
       {children}
-      <button type="submit" className="h-10 rounded-md border border-input bg-card px-4 text-sm font-medium shadow-sm hover:bg-accent">
-        Terapkan
-      </button>
+      <Button type="submit">Terapkan</Button>
     </form>
   );
 }
 
-export const isDay = (v: string | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
-
-export function Page({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 py-8 sm:px-6">{children}</main>;
+export function Page({ children }: { children: ReactNode }) {
+  return <main className={pageContainerClass}>{children}</main>;
 }

@@ -220,9 +220,9 @@ export function PoForm({
       <ErrorList errors={errors} />
       <div className="grid gap-3 sm:grid-cols-3">
         <Input aria-label="Batch" placeholder="Batch, mis. B-2612" value={batchId} onChange={(e) => setBatchId(e.target.value)} required />
-        <select aria-label="Produk PO" className={selectClass} value={productId} onChange={(e) => setProductId(e.target.value)}>
+        <select aria-label="Warna akhir PO" className={selectClass} value={productId} onChange={(e) => setProductId(e.target.value)}>
           {active.map((p) => (
-            <option key={p.id} value={p.id}>{p.label} ({p.id})</option>
+            <option key={p.id} value={p.id}>{p.label}</option>
           ))}
         </select>
         <Input aria-label="Target qty" type="number" min={1} step={1} placeholder="Target qty" value={target} onChange={(e) => setTarget(e.target.value)} required />

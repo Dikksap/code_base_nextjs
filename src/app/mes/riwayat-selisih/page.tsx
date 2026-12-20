@@ -4,9 +4,9 @@ import { Input } from "@/components/ui/input";
 import { STAGES } from "@/domain/jadwal/realisasi";
 import { fmtDay } from "@/domain/jadwal/tanggal";
 import { riwayatSelisih } from "@/domain/laporan/selisih";
-import { pct } from "@/features/laporan/format";
+import { isDay, pct } from "@/features/laporan/format";
 import { loadPlanning, selisihInput } from "@/features/laporan/queries";
-import { FilterBar, Page, Report, isDay } from "@/features/laporan/report";
+import { FilterBar, Page, Report } from "@/features/laporan/report";
 import { Field, selectClass } from "@/features/mes/form-ui";
 
 export const metadata = { title: "Riwayat Selisih — MES" };

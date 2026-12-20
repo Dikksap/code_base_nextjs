@@ -26,6 +26,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  PackageCheck,
+  ScrollText,
   RotateCcw,
   Settings2,
   ShieldCheck,
@@ -67,9 +69,10 @@ const GROUPS: { label: string; adminOnly?: boolean; items: NavItem[] }[] = [
       { href: "/mes/produksi", label: "Produksi (umum)", icon: Factory },
       { href: "/mes/perpindahan", label: "Perpindahan", icon: ArrowLeftRight },
       { href: "/mes/qc", label: "Quality Control", icon: ShieldCheck },
+      { href: "/mes/finished-goods", label: "Finished Goods", icon: PackageCheck },
       { href: "/mes/pengiriman", label: "Pengiriman", icon: Truck },
       { href: "/mes/rework", label: "Rework & Scrap", icon: RotateCcw },
-      { href: "/mes/stok-bersama", label: "Stok Bersama", icon: Boxes },
+      { href: "/mes/stok-bersama", label: "WIP Stok Bersama", icon: Boxes },
       { href: "/mes/downtime", label: "Downtime", icon: TimerOff },
       { href: "/mes/data-harian", label: "Data Harian", icon: NotebookPen },
     ],
@@ -88,6 +91,7 @@ const GROUPS: { label: string; adminOnly?: boolean; items: NavItem[] }[] = [
   {
     label: "Laporan",
     items: [
+      { href: "/mes/riwayat", label: "Riwayat & Log", icon: ScrollText },
       { href: "/mes/laporan", label: "Laporan Produksi", icon: FileBarChart },
       { href: "/mes/wip", label: "WIP Monitoring", icon: Layers },
       { href: "/mes/laporan-rework-scrap", label: "Rework & Scrap", icon: ChartColumnBig },
@@ -111,10 +115,10 @@ function visibleGroups(isAdmin: boolean) {
 export function MesSidebarNav({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
   return (
-    <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5" aria-label="Navigasi MES">
+    <nav className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3" aria-label="Navigasi MES">
       {visibleGroups(isAdmin).map((group) => (
-        <div key={group.label} className="space-y-1">
-          <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <div key={group.label} className="space-y-0.5">
+          <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             {group.label}
           </p>
           {group.items.map((item) => {
@@ -126,13 +130,13 @@ export function MesSidebarNav({ isAdmin }: { isAdmin: boolean }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors",
                   active
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
               >
-                <Icon className="size-4 shrink-0" />
+                <Icon className="size-3.5 shrink-0" />
                 {item.label}
               </Link>
             );

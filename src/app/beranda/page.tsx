@@ -46,7 +46,7 @@ async function Beranda() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b bg-card/85 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
+        <div className="mx-auto flex h-14 w-full max-w-[1800px] items-center justify-between gap-4 px-4 sm:px-5 lg:px-6 xl:px-8">
           <Brand href="/beranda" />
           <div className="flex items-center gap-3">
             <div className="hidden items-center gap-2 sm:flex">
@@ -65,16 +65,16 @@ async function Beranda() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-10">
+      <main className="mx-auto w-full max-w-[1800px] flex-1 space-y-5 px-4 py-5 sm:px-5 lg:px-6 xl:px-8">
         <Card className="overflow-hidden">
-          <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-            <div className="flex items-start gap-4">
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg font-semibold text-primary">
+          <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div className="flex items-start gap-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-semibold text-primary">
                 {initials}
               </span>
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                  <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
                     Halo, {user.name}
                   </h1>
                   <Badge variant={user.role === "ADMIN" ? "info" : "secondary"}>
@@ -88,7 +88,7 @@ async function Beranda() {
                 </p>
               </div>
             </div>
-            <Button asChild size="lg" className="shrink-0">
+            <Button asChild className="shrink-0">
               <Link href="/mes">
                 Buka MES Produksi
                 <ArrowRight />
@@ -99,16 +99,16 @@ async function Beranda() {
 
         <section className="space-y-3">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight">Akses Cepat</h2>
+            <h2 className="text-base font-semibold tracking-tight">Akses Cepat</h2>
             <p className="text-sm text-muted-foreground">
               Pilih menu yang ingin Anda buka.
             </p>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <Card className="flex flex-col">
               <CardHeader className="flex-row items-start gap-4 space-y-0">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Factory className="size-5" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Factory className="size-4" />
                 </div>
                 <div className="space-y-1">
                   <CardTitle>MES Produksi</CardTitle>
@@ -131,8 +131,8 @@ async function Beranda() {
             {user.role === "ADMIN" && (
               <Card className="flex flex-col">
                 <CardHeader className="flex-row items-start gap-4 space-y-0">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Users className="size-5" />
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Users className="size-4" />
                   </div>
                   <div className="space-y-1">
                     <CardTitle>Manajemen Pengguna</CardTitle>
@@ -154,8 +154,8 @@ async function Beranda() {
 
             <Card className="flex flex-col">
               <CardHeader className="flex-row items-start gap-4 space-y-0">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <ShieldCheck className="size-5" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <ShieldCheck className="size-4" />
                 </div>
                 <div className="space-y-1">
                   <CardTitle>Informasi Akun</CardTitle>

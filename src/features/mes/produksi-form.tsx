@@ -68,6 +68,8 @@ export function ProduksiForm({
   const [note, setNote] = useState("");
   const [tanggal, setTanggal] = useState("");
 
+  // Ukuran baru dipilih mulai Assembly (P06); sebelum itu produk mengikuti PO.
+  const sized = processId === "P06" || processId === "P07";
   // Produk pada form = produk PO atau varian ukuran segrup (nama/varian/warna sama).
   const productOptions = useMemo(() => {
     if (!po) return [];
@@ -104,7 +106,7 @@ export function ProduksiForm({
       const res = await submitProductionAction({
         poId: po.id,
         batchId: po.batchId,
-        productId: productId || po.productId,
+        productId: (sized && productId) || po.productId,
         processId: processId || undefined,
         operatorId: operatorId || undefined,
         qtyInput: num(qtyInput),
@@ -163,15 +165,17 @@ export function ProduksiForm({
         <Field label="Batch (otomatis dari PO)">
           <Input value={po?.batchId ?? ""} readOnly />
         </Field>
-        <Field label="Produk / ukuran" hint="Ukuran segrup dengan PO; ukuran FG mengikuti Assembly.">
-          <select className={selectClass} value={productId} onChange={(e) => setProductId(e.target.value)}>
-            {productOptions.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} - {p.variant} - {p.color} - {p.size} ({p.id})
-              </option>
-            ))}
-          </select>
-        </Field>
+        {sized ? (
+          <Field label="Ukuran">
+            <select className={selectClass} value={productId} onChange={(e) => setProductId(e.target.value)}>
+              {productOptions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} - {p.variant} - {p.color} - {p.size}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : null}
         <Field label="Proses">
           <select
             className={selectClass}

@@ -56,3 +56,18 @@ export function poolWipReport(rows: PoolRow[]) {
     check: matches(baseCoats, stages[1]!) && matches(decalGroups, stages[2]!) ? "OK" : "SELISIH",
   };
 }
+
+/** Status satu baris stok bersama: masih bisa dipakai, atau sudah keluar semua. */
+export const poolStatus = (l: PoolLine) => (l.waiting > 0 ? "Ready" : l.waiting < 0 ? "SELISIH" : l.input > 0 ? "Habis (keluar semua)" : "Belum ada");
+
+/**
+ * Stok yang sudah keluar ke PO: tiap alokasi Topcoat mencatat riwayat ke PO dengan keterangan
+ * "Alokasi dari stok bersama (ID stok)"; baris Decal (P03) dipakai sebagai acuan jumlah.
+ */
+export function poolOut(S: Snapshot) {
+  const groups = new Map(S.pool.map((r) => [r.id, r.key]));
+  return S.prod.filter((r) => act(r) && r.processId === P.DECAL).flatMap((r) => {
+    const id = /Alokasi dari stok bersama \(([^)]+)\)/.exec(r.note)?.[1];
+    return id ? [{ at: r.timestamp, decal: groups.get(id) ?? "", poId: r.poId, batchId: r.batchId, productId: r.productId, qty: r.qtyOk }] : [];
+  }).reverse();
+}

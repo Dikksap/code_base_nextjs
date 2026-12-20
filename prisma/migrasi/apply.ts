@@ -7,7 +7,7 @@ export const counts = (d: ImportData): [string, number][] => [
   ["QcEntry", d.qcs.length], ["FinishedGood", d.finishedGoods.length], ["Shipment", d.shipments.length],
   ["ReworkScrapLog", d.reworkScrap.length], ["HandlingHistory", d.handling.length], ["SharedStock", d.pool.length],
   ["Downtime", d.downtime.length], ["ScheduleSetting", 1], ["DivisionCapacity", d.divisions.length],
-  ["CapacityFormSetting", 1], ["Holiday", d.holidays.length], ["DailyCapacityLog", d.daily.length], ["VarianceNote", d.notes.length],
+  ["CapacityFormSetting", 1], ["Holiday", d.holidays.length], ["DailyCapacityLog", d.daily.length], ["VarianceNote", d.notes.length], ["AuditLog", d.audit.length],
 ];
 
 /**
@@ -52,6 +52,10 @@ export async function applyPlan(db: PrismaClient, data: ImportData, commit: bool
       await tx.dailyCapacityLog.upsert({ where: { date_division: { date: r.date, division: r.division } }, update: r, create: r });
     }
     await tx.varianceNote.createMany({ data: data.notes, skipDuplicates: true });
+    // Log audit tidak punya ID tetap: baris yang sudah ada (waktu, pengguna, aksi, record sama) dilewati.
+    const key = (r: { at: Date; actor: string; action: string; record: string }) => `${r.at.getTime()}|${r.actor}|${r.action}|${r.record}`;
+    const logged = new Set((await tx.auditLog.findMany()).map(key));
+    await tx.auditLog.createMany({ data: data.audit.filter((r) => !logged.has(key(r))) });
   }, { timeout: 60_000 });
   return true;
 }

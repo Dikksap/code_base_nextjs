@@ -20,6 +20,7 @@ import {
   shipmentInputSchema,
   type MesActionResult,
 } from "./schema";
+import { resetTransactionData } from "./reset";
 import { loadSnapshot, persistAudit } from "./snapshot";
 import {
   cancelTx,
@@ -281,7 +282,12 @@ export async function createPoAction(input: unknown): Promise<MesActionResult> {
     const product = await db.product.findUnique({ where: { id: parsed.data.productId } });
     if (!product) return fail([`Produk tidak ditemukan: ${parsed.data.productId}`]);
     if (!product.active) return fail([`Produk ${parsed.data.productId} tidak aktif.`]);
-    const existing = await db.productionOrder.findMany({ select: { id: true } });
+    // Seperti submitPO di Sheets: satu PO per warna akhir per batch.
+    const existing = await db.productionOrder.findMany({ select: { id: true, batchId: true, status: true, product: true } });
+    const same = existing.find((r) =>
+      r.status !== "Cancelled" && r.batchId === parsed.data.batchId &&
+      r.product.name === product.name && r.product.variant === product.variant && r.product.color === product.color);
+    if (same) return fail([`Sudah ada PO ${same.id} untuk warna dan batch yang sama.`]);
     const id = nextPoId(existing);
     await db.productionOrder.create({
       data: { id, batchId: parsed.data.batchId, productId: parsed.data.productId, target: parsed.data.target, status: "Draft" },
@@ -345,6 +351,18 @@ export async function cancelPoAction(input: { id: string }): Promise<MesActionRe
       );
       return done({ ok: true, id: po.id, errors: [], message: `PO ${po.id} dibatalkan.` });
     });
+  } catch (e) {
+    return dbError(e);
+  }
+}
+
+export async function resetDataAction(input: { confirm: string }): Promise<MesActionResult> {
+  const { user, error } = await requireAdmin();
+  if (error || !user) return error ?? fail([SESSION_MSG]);
+  if (input?.confirm !== "RESET") return fail(['Ketik RESET (huruf besar) untuk melanjutkan.']);
+  try {
+    const removed = await db.$transaction((tx) => resetTransactionData(tx, user.email), { isolationLevel: "Serializable", timeout: 60_000 });
+    return done({ ok: true, errors: [], message: `Data direset. ${removed.join(", ")}` });
   } catch (e) {
     return dbError(e);
   }

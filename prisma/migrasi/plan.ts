@@ -228,6 +228,14 @@ export function buildPlan(wb: Workbook) {
     seenDaily.add(key);
   }
 
+  // Log audit boleh tidak ada (bukan data transaksi).
+  const audit = wb["LOG_AUDIT"]
+    ? table("LOG_AUDIT", (g, w) => ({
+        at: instant(when(g("Timestamp"), w)), actor: text(g("User")), action: text(g("Aksi")),
+        record: text(g("Record_ID")), reason: text(g("Alasan")), detail: text(g("Detail")),
+      }))
+    : [];
+
   const analysis = sheet("ANALISIS_SELISIH");
   const title = analysis.findIndex((r) => text(r[0]).startsWith("D. CATATAN ALASAN"));
   const notes = title < 0 ? [] : analysis.slice(title + 2).flatMap((r, i) => {
@@ -237,7 +245,7 @@ export function buildPlan(wb: Workbook) {
 
   return {
     errors: [...new Set(errors)], warnings,
-    data: { pos, productions, movements, qcs, finishedGoods, shipments, reworkScrap, handling, pool, downtime, setting, divisions, capacityForm, holidays, daily, notes },
+    data: { pos, productions, movements, qcs, finishedGoods, shipments, reworkScrap, handling, pool, downtime, setting, divisions, capacityForm, holidays, daily, notes, audit },
   };
 }
 

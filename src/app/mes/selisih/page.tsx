@@ -6,9 +6,9 @@ import { fmtDay } from "@/domain/jadwal/tanggal";
 import { analyzeSelisih } from "@/domain/laporan/selisih";
 import { ActionForm } from "@/features/laporan/action-form";
 import { addVarianceNoteAction } from "@/features/laporan/actions";
-import { pct } from "@/features/laporan/format";
+import { isDay, pct } from "@/features/laporan/format";
 import { loadPlanning, selisihInput } from "@/features/laporan/queries";
-import { FilterBar, Page, Report, isDay } from "@/features/laporan/report";
+import { FilterBar, Page, Report } from "@/features/laporan/report";
 import { Field, formCardClass, selectClass } from "@/features/mes/form-ui";
 
 export const metadata = { title: "Analisis Selisih — MES" };

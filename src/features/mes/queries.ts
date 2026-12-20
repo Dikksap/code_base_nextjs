@@ -2,9 +2,10 @@ import "server-only";
 
 import { NEXT, P, PO_OPEN, QC_PROC } from "@/domain/config";
 import { ledger } from "@/domain/ledger";
-import { productLabel } from "@/domain/rs";
+import { colorLabel, labelAt } from "@/domain/rs";
 import type { Snapshot } from "@/domain/types";
 import { act, byId } from "@/domain/util";
+import { stamp } from "@/features/laporan/format";
 import { db } from "@/lib/db";
 import { loadSnapshot } from "./snapshot";
 
@@ -29,7 +30,7 @@ export const poOptions = (S: Snapshot): PoOption[] =>
     id: po.id,
     batchId: po.batchId,
     productId: po.productId,
-    productLabel: productLabel(S, po.productId),
+    productLabel: colorLabel(S, po.productId),
     target: po.target,
     status: po.status,
   }));
@@ -123,11 +124,13 @@ export function qcCandidates(S: Snapshot, poId: string, stage: "QC 1" | "QC 2"):
   const out: QcCandidate[] = [];
   for (const r of S.prod.filter((x) => act(x) && x.poId === poId && x.processId === src)) {
     const used = L.chkRef[`${stage}|${r.id}`] || 0;
-    const remaining = Number(r.qtyOk) - used;
+    // Seperti getQcOptions di Sheets: Topcoat baru menunggu QC 1 setelah dipindahkan; Assembly langsung menunggu QC 2.
+    const cap = stage === "QC 1" ? (L.used[`${r.id}|NORMAL`] || 0) : Number(r.qtyOk);
+    const remaining = cap - used;
     if (remaining > 0) {
       out.push({
-        refId: r.id, productId: r.productId, remaining, cap: Number(r.qtyOk),
-        label: `${r.id} • ${processName(S, r.processId)} OK ${r.qtyOk} • sisa ${remaining}`,
+        refId: r.id, productId: r.productId, remaining, cap,
+        label: `${r.id} • ${processName(S, r.processId)} ${cap} • sisa ${remaining}`,
       });
     }
   }
@@ -146,6 +149,54 @@ export function qcCandidates(S: Snapshot, poId: string, stage: "QC 1" | "QC 2"):
     }
   }
   return out;
+}
+
+export interface QcQueueItem {
+  poId: string;
+  batchId: string;
+  productId: string;
+  stage: "QC 1" | "QC 2";
+  refId: string;
+  remaining: number;
+  label: string;
+}
+
+/** Sama dengan getQcQueue di Sheets: semua barang yang menunggu QC dari PO terbuka, QC 1 lebih dulu. */
+export function qcQueue(S: Snapshot): QcQueueItem[] {
+  return (["QC 1", "QC 2"] as const).flatMap((stage) =>
+    openPoOptions(S).flatMap((po) =>
+      qcCandidates(S, po.id, stage).map((c) => ({
+        poId: po.id, batchId: po.batchId, productId: c.productId, stage, refId: c.refId, remaining: c.remaining,
+        label: `${stage} | ${labelAt(S, c.productId, stage)} | menunggu ${c.remaining} unit | ${po.id}`,
+      })),
+    ),
+  );
+}
+
+const MOVE_ORDER = { REWORK: 0, RETURN: 1, NORMAL: 2 };
+
+export interface MovementQueueItem extends MovementCandidate {
+  poId: string;
+  batchId: string;
+}
+
+/** Sama dengan getMovementQueue di Sheets: semua perpindahan yang belum dicatat dari PO terbuka. */
+export function movementQueue(S: Snapshot): MovementQueueItem[] {
+  const pn = (id: string) => processName(S, id);
+  return openPoOptions(S)
+    .flatMap((po) =>
+      movementCandidates(S, po.id).map((c) => {
+        const source = [...S.prod, ...S.qc, ...S.mov].find((r) => r.id === c.refId)!;
+        const move = c.type === "NORMAL" ? `Lanjut: ${pn(c.fromProcess)} → ${pn(c.toProcess)}`
+          : c.type === "REWORK" ? `Ke Rework: dari ${pn(c.fromProcess)}`
+          : "Kembali ke QC 1: selesai di-rework";
+        return {
+          ...c, poId: po.id, batchId: po.batchId,
+          label: `${move} | ${labelAt(S, c.productId, c.fromProcess)} | sisa ${c.remaining} unit | ${po.id} (${stamp(source.timestamp).slice(5)})`,
+        };
+      }),
+    )
+    .sort((a, b) => MOVE_ORDER[a.type] - MOVE_ORDER[b.type]);
 }
 
 /* ---------- Lot FG & sisa pengiriman ---------- */

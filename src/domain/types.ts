@@ -30,7 +30,9 @@ export interface Snapshot {
   prod: ProdRow[]; mov: MovRow[]; qc: QcRow[]; fg: FgRow[]; ship: ShipRow[]; rs: RsRow[]; rsh: RshRow[]; pool: PoolRow[];
 }
 
-export interface ReasonInput { reworkReason?: string; reworkHandling?: string; scrapReason?: string; scrapHandling?: string }
+/** Satu alasan beserta jumlah unitnya; dipakai bila rework/scrap terdiri dari beberapa alasan. */
+export interface ReasonLine { reason: string; handling: string; qty: number }
+export interface ReasonInput { reworkReason?: string; reworkHandling?: string; scrapReason?: string; scrapHandling?: string; reworkLines?: ReasonLine[]; scrapLines?: ReasonLine[] }
 export interface Ctx { now: Date }
 export interface Check { ok: boolean; errors: string[] }
 

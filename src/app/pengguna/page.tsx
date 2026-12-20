@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Users } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader, pageContainerClass } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { PenggunaTable } from "@/features/pengguna/pengguna-table";
 import { getCurrentUser } from "@/lib/session";
@@ -32,7 +32,7 @@ async function ManajemenPengguna() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b bg-card/85 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
+        <div className="mx-auto flex h-14 w-full max-w-[1800px] items-center justify-between gap-4 px-4 sm:px-5 lg:px-6 xl:px-8">
           <Brand href="/beranda" />
           <Button asChild variant="outline" size="sm">
             <Link href="/beranda">
@@ -43,7 +43,7 @@ async function ManajemenPengguna() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8">
+      <main className={pageContainerClass}>
         <PageHeader
           icon={Users}
           title="Manajemen Pengguna"

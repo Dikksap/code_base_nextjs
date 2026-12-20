@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Save, ShieldCheck } from "lucide-react";
+import { Loader2, Plus, Save, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { QC_PROC } from "@/domain/config";
 import { EmptyState } from "@/components/empty-state";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { submitQcAction } from "./actions";
 import { ErrorList, Field, FormHeader, formCardClass, selectClass, textareaClass } from "./form-ui";
-import type { PoOption, QcCandidate } from "./queries";
+import type { QcQueueItem } from "./queries";
 
 interface OperatorOption {
   id: string;
@@ -19,84 +20,110 @@ interface OperatorOption {
   active: boolean;
 }
 type Reasons = Record<"REWORK_REASON" | "REWORK_HANDLING" | "SCRAP_REASON" | "SCRAP_HANDLING", string[]>;
+type Stage = QcQueueItem["stage"];
+interface Line { key: number; reason: string; handling: string; qty: string }
+interface Draft { check: string; rework: Line[]; scrap: Line[] }
 
 const num = (s: string) => (s.trim() === "" ? 0 : Number(s));
+const total = (lines: Line[]) => lines.reduce((t, l) => t + num(l.qty), 0);
+let lineKey = 0;
+
+function ReasonLines({ kind, lines, reasons, handlings, onChange }: {
+  kind: "rework" | "scrap"; lines: Line[]; reasons: string[]; handlings: string[]; onChange: (lines: Line[]) => void;
+}) {
+  const set = (key: number, patch: Partial<Line>) => onChange(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  return (
+    <div className="space-y-2">
+      {lines.map((l) => (
+        <div key={l.key} className="grid gap-2 sm:grid-cols-[1fr_1fr_6rem_auto]">
+          <select aria-label={`Alasan ${kind}`} className={selectClass} value={l.reason} onChange={(e) => set(l.key, { reason: e.target.value })}>
+            <option value="">— Alasan {kind} —</option>
+            {reasons.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+          <select aria-label={`Penanganan ${kind}`} className={selectClass} value={l.handling} onChange={(e) => set(l.key, { handling: e.target.value })}>
+            <option value="">— Penanganan —</option>
+            {handlings.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+          <Input aria-label={`Jumlah ${kind}`} type="number" min={1} step={1} placeholder="pcs" value={l.qty} onChange={(e) => set(l.key, { qty: e.target.value })} required />
+          <Button type="button" variant="outline" aria-label={`Hapus baris ${kind}`} onClick={() => onChange(lines.filter((x) => x.key !== l.key))}>
+            <X />
+          </Button>
+        </div>
+      ))}
+      <Button type="button" variant="outline" size="sm" onClick={() => onChange([...lines, { key: ++lineKey, reason: "", handling: "", qty: "" }])}>
+        <Plus /> Tambah alasan {kind}
+      </Button>
+    </div>
+  );
+}
 
 export function QcForm({
-  pos,
-  selectedPo,
-  candidatesByStage,
+  queue,
   operators,
-  productLabels,
   reasons,
+  unmoved,
 }: {
-  pos: PoOption[];
-  selectedPo: PoOption | null;
-  candidatesByStage: Record<"QC 1" | "QC 2", QcCandidate[]>;
+  queue: QcQueueItem[];
   operators: OperatorOption[];
-  productLabels: Record<string, string>;
   reasons: Reasons;
+  /** Unit hasil Topcoat / Rework yang belum dipindahkan ke QC 1. */
+  unmoved: number;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [errors, setErrors] = useState<string[]>([]);
-
-  const [stage, setStage] = useState<"QC 1" | "QC 2">("QC 1");
-  const [refId, setRefId] = useState("");
+  const [chosenStage, setStage] = useState<Stage>("QC 1");
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [operatorId, setOperatorId] = useState("");
-  const [qtyCheck, setQtyCheck] = useState("");
-  const [qtyPass, setQtyPass] = useState("");
-  const [qtyRework, setQtyRework] = useState("");
-  const [qtyScrap, setQtyScrap] = useState("");
-  const [reworkReason, setReworkReason] = useState("");
-  const [reworkHandling, setReworkHandling] = useState("");
-  const [scrapReason, setScrapReason] = useState("");
-  const [scrapHandling, setScrapHandling] = useState("");
   const [note, setNote] = useState("");
   const [tanggal, setTanggal] = useState("");
 
-  const candidates = candidatesByStage[stage];
-  const candidate = useMemo(
-    () => candidates.find((c) => c.refId === refId),
-    [candidates, refId],
-  );
-  const operatorOptions = useMemo(
-    () => operators.filter((o) => o.active && o.processId === QC_PROC[stage]),
-    [operators, stage],
-  );
+  // Bila tahap terpilih sudah kosong, pindah ke tahap yang masih punya barang.
+  const stage: Stage = queue.some((c) => c.stage === chosenStage) ? chosenStage : (queue[0]?.stage ?? "QC 1");
+  const items = queue.filter((c) => c.stage === stage);
+  const picked = items.filter((c) => drafts[c.refId]);
+  const operatorOptions = operators.filter((o) => o.active && o.processId === QC_PROC[stage]);
+  const operator = operatorOptions.some((o) => o.id === operatorId)
+    ? operatorId
+    : operatorOptions.length === 1 ? operatorOptions[0]!.id : "";
+  const waiting = (s: Stage) => queue.filter((c) => c.stage === s).reduce((t, c) => t + c.remaining, 0);
+  const pass = (refId: string) => {
+    const d = drafts[refId]!;
+    return num(d.check) - total(d.rework) - total(d.scrap);
+  };
+  const sumOf = (f: (refId: string) => number) => picked.reduce((t, c) => t + f(c.refId), 0);
 
-  const hasRework = num(qtyRework) > 0;
-  const hasScrap = num(qtyScrap) > 0;
+  const toggle = (item: QcQueueItem, on: boolean) => {
+    setErrors([]);
+    setDrafts((all) => {
+      const next = { ...all };
+      if (on) next[item.refId] = { check: String(item.remaining), rework: [], scrap: [] };
+      else delete next[item.refId];
+      return next;
+    });
+  };
+  const patch = (refId: string, change: Partial<Draft>) => setDrafts((all) => ({ ...all, [refId]: { ...all[refId]!, ...change } }));
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setErrors([]);
-    if (!selectedPo || !candidate) return;
+    const lines = (list: Line[]) => list.map((l) => ({ reason: l.reason, handling: l.handling, qty: num(l.qty) }));
     startTransition(async () => {
       const res = await submitQcAction({
-        poId: selectedPo.id,
-        batchId: selectedPo.batchId,
-        productId: candidate.productId,
         stage,
-        refId: candidate.refId,
-        operatorId: operatorId || undefined,
-        qtyCheck: num(qtyCheck),
-        qtyPass: num(qtyPass),
-        qtyRework: num(qtyRework),
-        qtyScrap: num(qtyScrap),
-        reworkReason: hasRework ? reworkReason : undefined,
-        reworkHandling: hasRework ? reworkHandling : undefined,
-        scrapReason: hasScrap ? scrapReason : undefined,
-        scrapHandling: hasScrap ? scrapHandling : undefined,
+        operatorId: operator,
         note: note.trim() || undefined,
         tanggal: tanggal || undefined,
+        items: picked.map((c) => ({
+          poId: c.poId, batchId: c.batchId, productId: c.productId, refId: c.refId,
+          qtyCheck: num(drafts[c.refId]!.check),
+          reworkLines: lines(drafts[c.refId]!.rework),
+          scrapLines: lines(drafts[c.refId]!.scrap),
+        })),
       });
       if (res.ok) {
         toast.success(res.message ?? "QC tersimpan.");
-        setQtyCheck(""); setQtyPass(""); setQtyRework(""); setQtyScrap("");
-        setReworkReason(""); setReworkHandling("");
-        setScrapReason(""); setScrapHandling("");
-        setNote(""); setTanggal(""); setRefId("");
+        setDrafts({}); setNote(""); setTanggal("");
         router.refresh();
       } else {
         setErrors(res.errors);
@@ -104,13 +131,23 @@ export function QcForm({
     });
   }
 
-  if (!pos.length || !selectedPo) {
+  const moveHint = unmoved > 0 ? (
+    <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+      {unmoved} unit belum dipindahkan ke QC 1.{" "}
+      <Link href="/mes/perpindahan" className="font-medium underline">Catat di Perpindahan</Link> dulu agar muncul di daftar QC.
+    </p>
+  ) : null;
+
+  if (!queue.length) {
     return (
-      <EmptyState
-        icon={ShieldCheck}
-        title="Belum ada PO aktif"
-        description="Belum ada PO Released/In Progress. Admin membuat dan me-release PO di halaman Master."
-      />
+      <>
+        {moveHint}
+        <EmptyState
+          icon={ShieldCheck}
+          title="Tidak ada barang yang menunggu QC"
+          description="Untuk QC 1: pindahkan hasil Topcoat ke QC 1 lewat menu Perpindahan. Untuk QC 2: selesaikan Assembly dulu."
+        />
+      </>
     );
   }
 
@@ -119,120 +156,68 @@ export function QcForm({
       <FormHeader
         icon={ShieldCheck}
         title="Input QC"
-        description={
-          stage === "QC 2"
-            ? "Qty Pass pada QC 2 otomatis menjadi Finished Goods (satu lot per QC)."
-            : "Periksa unit dari Topcoat atau hasil RETURN."
-        }
+        description="Centang semua barang yang diperiksa, lalu isi hanya yang rusak. Sisanya otomatis lolos."
       />
       <ErrorList errors={errors} />
+      {moveHint}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Field label="PO">
-          <select
-            className={selectClass}
-            value={selectedPo.id}
-            onChange={(e) => router.push(`/mes/qc?po=${e.target.value}`)}
-          >
-            {pos.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.id} • {p.productLabel} • Target {p.target}
-              </option>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Field label="1. Tahap QC">
+          <select className={selectClass} value={stage} onChange={(e) => { setStage(e.target.value as Stage); setDrafts({}); setErrors([]); }}>
+            {(["QC 1", "QC 2"] as const).map((s) => (
+              <option key={s} value={s} disabled={!waiting(s)}>{s} (menunggu {waiting(s)} unit)</option>
             ))}
           </select>
-        </Field>
-        <Field label="Tahap QC">
-          <select
-            className={selectClass}
-            value={stage}
-            onChange={(e) => {
-              setStage(e.target.value as "QC 1" | "QC 2");
-              setRefId("");
-              setOperatorId("");
-            }}
-          >
-            <option value="QC 1">QC 1 (memeriksa Topcoat + hasil RETURN)</option>
-            <option value="QC 2">QC 2 (memeriksa Assembly)</option>
-          </select>
-        </Field>
-        <Field label="Transaksi referensi" hint={`Sisa belum diperiksa: ${candidates.length} referensi.`}>
-          <select className={selectClass} value={refId} onChange={(e) => setRefId(e.target.value)}>
-            <option value="">— Pilih referensi —</option>
-            {candidates.map((c) => (
-              <option key={c.refId} value={c.refId}>{c.label}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Produk (dari referensi)">
-          <Input readOnly value={candidate ? (productLabels[candidate.productId] ?? candidate.productId) : "—"} />
         </Field>
         <Field label="Operator QC">
-          <select className={selectClass} value={operatorId} onChange={(e) => setOperatorId(e.target.value)}>
+          <select className={selectClass} value={operator} onChange={(e) => setOperatorId(e.target.value)} required>
             <option value="">— Pilih operator —</option>
-            {operatorOptions.map((o) => (
-              <option key={o.id} value={o.id}>{o.name} ({o.id})</option>
-            ))}
+            {operatorOptions.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </select>
         </Field>
-        <Field label="Tanggal (opsional)">
+        <Field label="Tanggal (kosong = sekarang)">
           <Input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
         </Field>
       </div>
 
-      <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Qty Check" hint={candidate ? `Maksimum sisa referensi: ${candidate.remaining}` : undefined}>
-          <Input type="number" min={0} step={1} value={qtyCheck} onChange={(e) => setQtyCheck(e.target.value)} required />
-        </Field>
-        <Field label="Qty Pass">
-          <Input type="number" min={0} step={1} value={qtyPass} onChange={(e) => setQtyPass(e.target.value)} required />
-        </Field>
-        <Field label="Qty Rework">
-          <Input type="number" min={0} step={1} value={qtyRework} onChange={(e) => setQtyRework(e.target.value)} />
-        </Field>
-        <Field label="Qty Scrap">
-          <Input type="number" min={0} step={1} value={qtyScrap} onChange={(e) => setQtyScrap(e.target.value)} />
-        </Field>
-      </div>
-
-      {hasRework && (
-        <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 md:grid-cols-2">
-          <Field label="Alasan rework">
-            <select className={selectClass} value={reworkReason} onChange={(e) => setReworkReason(e.target.value)}>
-              <option value="">— Pilih alasan rework —</option>
-              {reasons.REWORK_REASON.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </Field>
-          <Field label="Penanganan rework">
-            <select className={selectClass} value={reworkHandling} onChange={(e) => setReworkHandling(e.target.value)}>
-              <option value="">— Pilih penanganan —</option>
-              {reasons.REWORK_HANDLING.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </Field>
-        </div>
-      )}
-      {hasScrap && (
-        <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 md:grid-cols-2">
-          <Field label="Alasan scrap">
-            <select className={selectClass} value={scrapReason} onChange={(e) => setScrapReason(e.target.value)}>
-              <option value="">— Pilih alasan scrap —</option>
-              {reasons.SCRAP_REASON.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </Field>
-          <Field label="Penanganan scrap">
-            <select className={selectClass} value={scrapHandling} onChange={(e) => setScrapHandling(e.target.value)}>
-              <option value="">— Pilih rencana penanganan —</option>
-              {reasons.SCRAP_HANDLING.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </Field>
-        </div>
-      )}
+      <fieldset className="space-y-3">
+        <legend className="mb-2 text-sm font-medium">2. Barang yang diperiksa{stage === "QC 2" ? " (yang lolos menjadi Finished Goods)" : ""}</legend>
+        {items.map((c) => {
+          const d = drafts[c.refId];
+          return (
+            <div key={c.refId} className={`rounded-lg border p-3 ${d ? "bg-muted/30" : ""}`}>
+              <label className="flex cursor-pointer items-start gap-3 text-sm">
+                <input type="checkbox" className="mt-0.5 size-4" checked={!!d} onChange={(e) => toggle(c, e.target.checked)} />
+                <span className="font-medium">{c.label.replace(`${c.stage} | `, "")}</span>
+              </label>
+              {d ? (
+                <div className="mt-3 space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Jumlah diperiksa">
+                      <Input type="number" min={1} max={c.remaining} step={1} value={d.check} onChange={(e) => patch(c.refId, { check: e.target.value })} required />
+                    </Field>
+                    <Field label="Lolos (otomatis)" hint={pass(c.refId) < 0 ? "Rework + scrap melebihi jumlah diperiksa." : `Rework ${total(d.rework)} | Scrap ${total(d.scrap)}`}>
+                      <Input readOnly value={pass(c.refId)} className="bg-muted font-semibold" />
+                    </Field>
+                  </div>
+                  <ReasonLines kind="rework" lines={d.rework} reasons={reasons.REWORK_REASON} handlings={reasons.REWORK_HANDLING} onChange={(rework) => patch(c.refId, { rework })} />
+                  <ReasonLines kind="scrap" lines={d.scrap} reasons={reasons.SCRAP_REASON} handlings={reasons.SCRAP_HANDLING} onChange={(scrap) => patch(c.refId, { scrap })} />
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </fieldset>
 
       <Field label="Keterangan (opsional)">
         <textarea className={textareaClass} value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
       </Field>
 
-      <div className="flex justify-end border-t pt-4">
-        <Button type="submit" disabled={pending || !candidate}>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        <p className="text-sm">
+          {picked.length} barang · diperiksa <strong>{sumOf((id) => num(drafts[id]!.check))}</strong> · lolos <strong>{sumOf(pass)}</strong> · rework {sumOf((id) => total(drafts[id]!.rework))} · scrap {sumOf((id) => total(drafts[id]!.scrap))}
+        </p>
+        <Button type="submit" disabled={pending || !picked.length || picked.some((c) => pass(c.refId) < 0)}>
           {pending ? <Loader2 className="animate-spin" /> : <Save />}
           {pending ? "Menyimpan…" : "Simpan QC"}
         </Button>

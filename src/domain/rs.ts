@@ -1,17 +1,34 @@
 import { GROUP_SIZE } from './config';
-import type { ReasonInput, RshRow, RsRow, Snapshot } from './types';
+import type { ReasonInput, ReasonLine, RshRow, RsRow, Snapshot } from './types';
 import { act, byId, isInt, num, sum } from './util';
 
 /** Alasan dan cara penanganan wajib bila ada rework atau scrap. */
 export function rsCheck(d: ReasonInput, rw: number, sc: number, errs: string[]): void {
-  if (rw > 0) { if (!d.reworkReason) errs.push('Pilih alasan rework.'); if (!d.reworkHandling) errs.push('Pilih cara penanganan rework.'); }
-  if (sc > 0) { if (!d.scrapReason) errs.push('Pilih alasan scrap.'); if (!d.scrapHandling) errs.push('Pilih rencana penanganan scrap.'); }
+  const lines = (list: ReasonLine[], total: number, kind: string) => {
+    if (list.some((l) => !l.reason || !l.handling || !isInt(l.qty) || l.qty <= 0)) errs.push(`Setiap baris ${kind} wajib berisi alasan, penanganan, dan jumlah lebih dari 0.`);
+    else if (sum(list, (l) => l.qty) !== total) errs.push(`Jumlah per alasan ${kind} (${sum(list, (l) => l.qty)}) harus sama dengan total ${kind} (${total}).`);
+  };
+  if (d.reworkLines) lines(d.reworkLines, rw, 'rework');
+  else if (rw > 0) { if (!d.reworkReason) errs.push('Pilih alasan rework.'); if (!d.reworkHandling) errs.push('Pilih cara penanganan rework.'); }
+  if (d.scrapLines) lines(d.scrapLines, sc, 'scrap');
+  else if (sc > 0) { if (!d.scrapReason) errs.push('Pilih alasan scrap.'); if (!d.scrapHandling) errs.push('Pilih rencana penanganan scrap.'); }
 }
 
 export function productLabel(S: Snapshot, id: string): string {
   const p = byId(S.products, id);
   return p ? `${p.name} - ${p.variant} - ${p.color}${p.size === GROUP_SIZE ? '' : ` - ${p.size}`}` : id;
 }
+
+/** PO hanya menentukan warna akhir (glossy/doff dsb); ukuran baru ditentukan di Assembly. */
+export function colorLabel(S: Snapshot, id: string): string {
+  const p = byId(S.products, id);
+  return p ? `${p.name} - ${p.variant} - ${p.color}` : id;
+}
+
+const SIZED_AT = ['P06', 'P07', 'Assembly', 'QC 2'];
+/** Label produk di suatu tahap: ukuran hanya ditampilkan mulai Assembly. */
+export const labelAt = (S: Snapshot, productId: string, stage: string) =>
+  SIZED_AT.includes(stage) ? productLabel(S, productId) : colorLabel(S, productId);
 
 export const rsDone = (S: Snapshot, rsId: string) => sum(S.rsh.filter((h) => act(h) && h.rsId === rsId), (h) => h.qtyDone);
 
@@ -34,11 +51,16 @@ export function rsOpen(S: Snapshot, kind?: 'Rework' | 'Scrap') {
 /** Baris log rework/scrap dari satu transaksi sumber (satu baris per jenis). ID diberikan oleh pemanggil. */
 export interface RsSource { stage: string; poId?: string; batchId?: string; productId?: string; refId: string; rework: number; scrap: number; note?: string; operatorId?: string; reasons: ReasonInput }
 export function buildRsRows(S: Snapshot, o: RsSource, newId: (n: number) => string, now: Date): RsRow[] {
-  const rows: RsRow[] = []; const label = o.productId ? productLabel(S, o.productId) : '';
-  ([['Rework', o.rework, o.reasons.reworkReason, o.reasons.reworkHandling], ['Scrap', o.scrap, o.reasons.scrapReason, o.reasons.scrapHandling]] as ['Rework' | 'Scrap', number, string | undefined, string | undefined][]).forEach(([kind, qty, reason, handling]) => {
+  const rows: RsRow[] = []; const label = o.productId ? labelAt(S, o.productId, o.stage) : '';
+  const { reworkLines, scrapLines, reworkReason, reworkHandling, scrapReason, scrapHandling } = o.reasons;
+  const groups: ['Rework' | 'Scrap', { qty: number; reason?: string; handling?: string }[]][] = [
+    ['Rework', reworkLines ?? [{ qty: o.rework, reason: reworkReason, handling: reworkHandling }]],
+    ['Scrap', scrapLines ?? [{ qty: o.scrap, reason: scrapReason, handling: scrapHandling }]],
+  ];
+  groups.forEach(([kind, lines]) => lines.forEach(({ qty, reason, handling }) => {
     if (!(qty > 0)) return;
     rows.push({ id: newId(rows.length), timestamp: now, kind, stage: o.stage, poId: o.poId || '', batchId: o.batchId || '', productId: o.productId || '', productLabel: label, refId: o.refId, qty, reason: reason || '(tidak dicatat)', handling: handling || '(tidak dicatat)', note: o.note || '', operatorId: o.operatorId || '', status: 'AKTIF' });
-  });
+  }));
   return rows;
 }
 

@@ -4,6 +4,7 @@ import { computeCapacity } from "@/domain/jadwal/kapasitas";
 import type { PoPlan } from "@/domain/jadwal/jadwal";
 import { demand } from "@/domain/jadwal/realisasi";
 import { jakartaDay } from "@/domain/jadwal/tanggal";
+import { autoDaily, mergeDaily } from "@/domain/laporan/harian";
 import { DEFAULT_SETTINGS, type CapacityForm, type DivisionInput, type DivisionKey, type ScheduleSettings } from "@/domain/jadwal/types";
 import { db } from "@/lib/db";
 import { loadSnapshot } from "@/features/mes/snapshot";
@@ -13,7 +14,7 @@ const key = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Semua data yang dibutuhkan halaman jadwal & laporan, plus kapasitas yang sudah dihitung. */
 export async function loadPlanning() {
-  const [S, setting, divisionRows, formRow, holidayRows, downtimeRows, noteRows, dailyRows, poRows] = await Promise.all([
+  const [S, setting, divisionRows, formRow, holidayRows, downtimeRows, noteRows, dailyRows, poRows, colorRows] = await Promise.all([
     loadSnapshot(db),
     db.scheduleSetting.findUnique({ where: { id: 1 } }),
     db.divisionCapacity.findMany(),
@@ -23,6 +24,7 @@ export async function loadPlanning() {
     db.varianceNote.findMany({ orderBy: { date: "desc" } }),
     db.dailyCapacityLog.findMany({ orderBy: [{ date: "desc" }, { division: "asc" }] }),
     db.productionOrder.findMany({ select: { id: true, priority: true, deadline: true } }),
+    db.color.findMany({ where: { variant: "Solid" }, select: { decalGroup: true } }),
   ]);
   const settings: ScheduleSettings = setting ? { ...setting, startDate: key(setting.startDate) } : DEFAULT_SETTINGS;
   const inputs = divisionRows.map((d): DivisionInput => ({ ...d, key: d.key as DivisionKey }));
@@ -39,7 +41,10 @@ export async function loadPlanning() {
     holidayList: holidayRows.map((h) => ({ date: key(h.date), name: h.name })),
     downtime: downtimeRows.map((d) => ({ ...d, day: jakartaDay(d.at) })),
     notes: noteRows.map((n) => ({ id: n.id, day: key(n.date), stage: n.stage, reason: n.reason })),
-    daily: dailyRows.map((d) => ({ ...d, day: key(d.date) })),
+    daily: mergeDaily(
+      dailyRows.map((d) => ({ day: key(d.date), division: d.division, dayType: d.dayType, processed: d.processed, ok: d.ok, note: d.note, auto: false })),
+      autoDaily(S, new Set(colorRows.map((c) => c.decalGroup)), holidays),
+    ),
   };
 }
 

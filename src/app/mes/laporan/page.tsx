@@ -4,7 +4,8 @@ import { Input } from "@/components/ui/input";
 import { addDays, fmtDay } from "@/domain/jadwal/tanggal";
 import { METRIC_LABELS, byGroup, byPeriod, byStage, reworkByPo, type GroupRow } from "@/domain/laporan/produksi";
 import { loadPlanning } from "@/features/laporan/queries";
-import { FilterBar, Page, Report, isDay } from "@/features/laporan/report";
+import { isDay } from "@/features/laporan/format";
+import { FilterBar, Page, Report } from "@/features/laporan/report";
 import { Field } from "@/features/mes/form-ui";
 
 export const metadata = { title: "Laporan — MES" };

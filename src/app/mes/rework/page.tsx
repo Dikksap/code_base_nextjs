@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { History, RotateCcw, Wrench } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader, pageContainerClass } from "@/components/page-header";
 import { rsOpen, rsStatus } from "@/domain/rs";
 import {
   RsLogTable,
@@ -62,7 +62,7 @@ export default async function ReworkPage() {
     }));
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 lg:px-8">
+    <main className={pageContainerClass}>
       <PageHeader
         icon={RotateCcw}
         title="Rework & Scrap"
@@ -89,8 +89,8 @@ export default async function ReworkPage() {
 
       <section className="space-y-3">
         <div className="flex items-center gap-2">
-          <History className="size-5 text-muted-foreground" />
-          <h2 className="text-lg font-semibold tracking-tight">Log Rework/Scrap Terakhir</h2>
+          <History className="size-4 text-muted-foreground" />
+          <h2 className="text-base font-semibold tracking-tight">Log Rework/Scrap Terakhir</h2>
         </div>
         {recentRs.length === 0 ? (
           <EmptyState
@@ -105,8 +105,8 @@ export default async function ReworkPage() {
 
       <section className="space-y-3">
         <div className="flex items-center gap-2">
-          <Wrench className="size-5 text-muted-foreground" />
-          <h2 className="text-lg font-semibold tracking-tight">Riwayat Penanganan Terakhir</h2>
+          <Wrench className="size-4 text-muted-foreground" />
+          <h2 className="text-base font-semibold tracking-tight">Riwayat Penanganan Terakhir</h2>
         </div>
         {recentRsh.length === 0 ? (
           <EmptyState
