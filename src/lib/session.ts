@@ -30,11 +30,33 @@ export const getCurrentUser = cache(async () => {
 
   const session = await db.session.findUnique({
     where: { tokenHash: hashToken(token) },
-    include: { user: { select: { id: true, name: true, email: true, createdAt: true } } },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          isActive: true,
+          createdAt: true,
+          userRoles: { select: { role: { select: { name: true } } } },
+        },
+      },
+    },
   });
-  if (!session || session.expiresAt < new Date()) return null;
-  return session.user;
+  if (!session || session.expiresAt < new Date() || !session.user.isActive) return null;
+
+  const { userRoles, ...user } = session.user;
+  const roles = userRoles.map(({ role }) => role.name);
+  // `role` turunan untuk kompatibilitas halaman/API lama: ADMIN bila punya
+  // role ADMIN di tabel user_roles, selain itu USER.
+  return { ...user, roles, role: roles.includes("ADMIN") ? ("ADMIN" as const) : ("USER" as const) };
 });
+
+/** User yang sedang login bila rolenya ADMIN, selain itu null. Untuk guard halaman/API admin. */
+export async function getCurrentAdmin() {
+  const user = await getCurrentUser();
+  return user?.role === "ADMIN" ? user : null;
+}
 
 export async function destroySession() {
   const store = await cookies();

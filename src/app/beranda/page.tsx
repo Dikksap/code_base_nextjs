@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { logout } from "@/app/actions/auth";
@@ -23,6 +24,22 @@ async function Beranda() {
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-6 px-4 py-16">
       <header className="flex items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Beranda</h1>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/mes"
+            className="rounded-lg bg-foreground px-4 py-2 text-sm font-medium text-background"
+          >
+            MES Produksi
+          </Link>
+          {user.role === "ADMIN" && (
+            <Link
+              href="/pengguna"
+              className="rounded-lg border border-current/30 px-4 py-2 text-sm font-medium"
+            >
+              Manajemen Pengguna
+            </Link>
+          )}
+        </div>
         <form action={logout}>
           <button
             type="submit"

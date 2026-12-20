@@ -1,0 +1,265 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { submitProductionAction } from "./actions";
+import { ErrorList, Field, selectClass, textareaClass } from "./form-ui";
+import type { PoOption } from "./queries";
+
+interface ProductOption {
+  id: string;
+  name: string;
+  variant: string;
+  color: string;
+  size: string;
+  active: boolean;
+}
+interface ProcessOption {
+  id: string;
+  name: string;
+  kind: string;
+  active: boolean;
+}
+interface OperatorOption {
+  id: string;
+  name?: string;
+  processId: string;
+  active: boolean;
+}
+type Reasons = Record<"REWORK_REASON" | "REWORK_HANDLING" | "SCRAP_REASON" | "SCRAP_HANDLING", string[]>;
+
+const num = (s: string) => (s.trim() === "" ? 0 : Number(s));
+
+export function ProduksiForm({
+  pos,
+  products,
+  processes,
+  operators,
+  reasons,
+}: {
+  pos: PoOption[];
+  products: ProductOption[];
+  processes: ProcessOption[];
+  operators: OperatorOption[];
+  reasons: Reasons;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [errors, setErrors] = useState<string[]>([]);
+
+  const [poId, setPoId] = useState(pos[0]?.id ?? "");
+  const po = pos.find((p) => p.id === poId);
+  const [productId, setProductId] = useState(pos[0]?.productId ?? "");
+  const [processId, setProcessId] = useState("");
+  const [operatorId, setOperatorId] = useState("");
+  const [qtyInput, setQtyInput] = useState("");
+  const [qtyOk, setQtyOk] = useState("");
+  const [qtyRework, setQtyRework] = useState("");
+  const [qtyScrap, setQtyScrap] = useState("");
+  const [reworkReason, setReworkReason] = useState("");
+  const [reworkHandling, setReworkHandling] = useState("");
+  const [scrapReason, setScrapReason] = useState("");
+  const [scrapHandling, setScrapHandling] = useState("");
+  const [note, setNote] = useState("");
+  const [tanggal, setTanggal] = useState("");
+
+  // Produk pada form = produk PO atau varian ukuran segrup (nama/varian/warna sama).
+  const productOptions = useMemo(() => {
+    if (!po) return [];
+    const base = products.find((p) => p.id === po.productId);
+    if (!base) return products.filter((p) => p.active);
+    return products.filter(
+      (p) =>
+        p.active &&
+        p.name === base.name &&
+        p.variant === base.variant &&
+        p.color === base.color,
+    );
+  }, [po, products]);
+
+  const operatorOptions = useMemo(
+    () => operators.filter((o) => o.active && o.processId === processId),
+    [operators, processId],
+  );
+
+  const hasRework = num(qtyRework) > 0;
+  const hasScrap = num(qtyScrap) > 0;
+
+  function onPoChange(id: string) {
+    setPoId(id);
+    const next = pos.find((p) => p.id === id);
+    setProductId(next?.productId ?? "");
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrors([]);
+    if (!po) return;
+    startTransition(async () => {
+      const res = await submitProductionAction({
+        poId: po.id,
+        batchId: po.batchId,
+        productId: productId || po.productId,
+        processId: processId || undefined,
+        operatorId: operatorId || undefined,
+        qtyInput: num(qtyInput),
+        qtyOk: num(qtyOk),
+        qtyRework: num(qtyRework),
+        qtyScrap: num(qtyScrap),
+        reworkReason: hasRework ? reworkReason : undefined,
+        reworkHandling: hasRework ? reworkHandling : undefined,
+        scrapReason: hasScrap ? scrapReason : undefined,
+        scrapHandling: hasScrap ? scrapHandling : undefined,
+        note: note.trim() || undefined,
+        tanggal: tanggal || undefined,
+      });
+      if (res.ok) {
+        toast.success(res.message ?? "Produksi tersimpan.");
+        setQtyInput(""); setQtyOk(""); setQtyRework(""); setQtyScrap("");
+        setReworkReason(""); setReworkHandling("");
+        setScrapReason(""); setScrapHandling("");
+        setNote(""); setTanggal("");
+        router.refresh();
+      } else {
+        setErrors(res.errors);
+      }
+    });
+  }
+
+  if (!pos.length) {
+    return (
+      <p className="rounded-lg border border-current/20 p-6 text-sm opacity-70">
+        Belum ada PO Released/In Progress. Admin membuat dan me-release PO di
+        halaman Master.
+      </p>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4 rounded-lg border border-current/20 p-6">
+      <h2 className="text-lg font-semibold">Input Produksi</h2>
+      <ErrorList errors={errors} />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label="PO">
+          <select className={selectClass} value={poId} onChange={(e) => onPoChange(e.target.value)}>
+            {pos.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.id} • {p.productLabel} • Target {p.target}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Batch (otomatis dari PO)">
+          <Input value={po?.batchId ?? ""} readOnly />
+        </Field>
+        <Field label="Produk / ukuran" hint="Ukuran segrup dengan PO; ukuran FG mengikuti Assembly.">
+          <select className={selectClass} value={productId} onChange={(e) => setProductId(e.target.value)}>
+            {productOptions.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} - {p.variant} - {p.color} - {p.size} ({p.id})
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Proses">
+          <select
+            className={selectClass}
+            value={processId}
+            onChange={(e) => {
+              setProcessId(e.target.value);
+              setOperatorId("");
+            }}
+          >
+            <option value="">— Pilih proses —</option>
+            {processes.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.id} • {p.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Operator (bertugas di proses terpilih)">
+          <select
+            className={selectClass}
+            value={operatorId}
+            onChange={(e) => setOperatorId(e.target.value)}
+            disabled={!processId}
+          >
+            <option value="">— Pilih operator —</option>
+            {operatorOptions.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name} ({o.id})
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Tanggal (opsional)">
+          <Input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+        </Field>
+        <Field label="Qty_Input">
+          <Input type="number" min={0} step={1} value={qtyInput} onChange={(e) => setQtyInput(e.target.value)} required />
+        </Field>
+        <Field label="Qty_OK">
+          <Input type="number" min={0} step={1} value={qtyOk} onChange={(e) => setQtyOk(e.target.value)} required />
+        </Field>
+        <Field label="Qty_Rework">
+          <Input type="number" min={0} step={1} value={qtyRework} onChange={(e) => setQtyRework(e.target.value)} />
+        </Field>
+        <Field label="Qty_Scrap">
+          <Input type="number" min={0} step={1} value={qtyScrap} onChange={(e) => setQtyScrap(e.target.value)} />
+        </Field>
+      </div>
+
+      {hasRework && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label>Alasan rework</Label>
+            <select className={selectClass} value={reworkReason} onChange={(e) => setReworkReason(e.target.value)}>
+              <option value="">— Pilih alasan rework —</option>
+              {reasons.REWORK_REASON.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+          <div className="space-y-2">
+            <Label>Penanganan rework</Label>
+            <select className={selectClass} value={reworkHandling} onChange={(e) => setReworkHandling(e.target.value)}>
+              <option value="">— Pilih penanganan —</option>
+              {reasons.REWORK_HANDLING.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+        </div>
+      )}
+      {hasScrap && (
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label>Alasan scrap</Label>
+            <select className={selectClass} value={scrapReason} onChange={(e) => setScrapReason(e.target.value)}>
+              <option value="">— Pilih alasan scrap —</option>
+              {reasons.SCRAP_REASON.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+          <div className="space-y-2">
+            <Label>Penanganan scrap</Label>
+            <select className={selectClass} value={scrapHandling} onChange={(e) => setScrapHandling(e.target.value)}>
+              <option value="">— Pilih rencana penanganan —</option>
+              {reasons.SCRAP_HANDLING.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        <Label>Keterangan</Label>
+        <textarea className={textareaClass} value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
+      </div>
+
+      <Button type="submit" disabled={pending}>
+        {pending ? "Menyimpan…" : "Simpan Produksi"}
+      </Button>
+    </form>
+  );
+}
