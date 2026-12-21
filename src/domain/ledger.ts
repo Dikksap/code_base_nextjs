@@ -1,4 +1,5 @@
 import { NEXT, P, QC_PROC, QC_SOURCE_PROC } from './config';
+import { cardTotals, isCard, rejectPid } from './rework';
 import type { Ledger, MovRow, ProdRow, QcRow, Snapshot } from './types';
 import { act, byId, sum } from './util';
 
@@ -70,11 +71,23 @@ export function ledger(S: Snapshot, poId: string): Ledger {
   ['P02', 'P03', 'P04', 'P05', 'P06', 'P10'].forEach((s) => { bal[s] = g(recv, s) - g(out, s); });
   bal.P07 = g(recv, 'P07') - g(out, 'P07') - pass2;
   Object.keys(scrapBy).forEach((s) => { bal[s] = (bal[s] || 0) - scrapBy[s]; });
+  // Kartu rework: unitnya pindah dari titik tolakan ke saldo rework sampai keluar lagi atau di-scrap.
+  // Scrap kartu dicatat setelah pengurangan scrap di atas, karena tidak mengurangi saldo divisi.
+  S.rs.filter((r) => act(r) && r.poId === poId && isCard(r)).forEach((card) => {
+    const pid = rejectPid(card.stage), t = cardTotals(S, card);
+    bal[pid] = (bal[pid] || 0) - card.qty + t.exited;
+    bal[P.REWORK] += t.open;
+    S.rws.filter((s) => act(s) && s.cardId === card.id && s.qtyScrap > 0).forEach((s) => {
+      scrapBy[s.proc] = (scrapBy[s.proc] || 0) + s.qtyScrap;
+      scrapTotal += s.qtyScrap;
+    });
+  });
   Object.keys(bal).forEach((s) => { if (bal[s] < 0) errs.push(`Saldo tahapan ${s} negatif (${bal[s]}): perpindahan/QC melebihi barang yang tersedia.`); });
 
   // 3. Antrean produksi: input <= barang yang diterima
   const inp: Record<string, number> = {};
-  prod.forEach((r) => { inp[r.processId] = (inp[r.processId] || 0) + Number(r.qtyInput); });
+  // Baris keluar rework (cardStepId) membawa unit yang sudah pernah dihitung sebagai input/diperiksa.
+  prod.filter((r) => !r.cardStepId).forEach((r) => { inp[r.processId] = (inp[r.processId] || 0) + Number(r.qtyInput); });
   if (po && started - scrapTotal > Number(po.target)) errs.push(`Total input Buffing (${started}, dikurangi scrap ${scrapTotal}) melebihi Target_Produksi (${po.target}).`);
   ['P02', 'P03', 'P04', 'P06'].forEach((s) => {
     if (g(inp, s) > g(recv, s)) errs.push(`Input ${s} (${g(inp, s)}) melebihi barang yang sudah dipindahkan masuk (${g(recv, s)}).`);
@@ -83,7 +96,7 @@ export function ledger(S: Snapshot, poId: string): Ledger {
   // 4. QC: check <= barang tersedia dan <= sisa referensi
   const chk: Record<string, number> = { 'QC 1': 0, 'QC 2': 0 };
   const chkRef: Record<string, number> = {};
-  qc.forEach((q) => {
+  qc.filter((q) => !q.cardStepId).forEach((q) => {
     chk[q.stage] = (chk[q.stage] || 0) + Number(q.qtyCheck);
     const key = `${q.stage}|${q.refId}`; chkRef[key] = (chkRef[key] || 0) + Number(q.qtyCheck);
     const ref = idx[q.refId]; let cap: number;

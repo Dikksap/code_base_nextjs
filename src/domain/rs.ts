@@ -1,4 +1,5 @@
 import { GROUP_SIZE } from './config';
+import { cardTotals, isCard } from './rework';
 import type { ReasonInput, ReasonLine, RshRow, RsRow, Snapshot } from './types';
 import { act, byId, isInt, num, sum } from './util';
 
@@ -30,7 +31,11 @@ const SIZED_AT = ['P06', 'P07', 'Assembly', 'QC 2'];
 export const labelAt = (S: Snapshot, productId: string, stage: string) =>
   SIZED_AT.includes(stage) ? productLabel(S, productId) : colorLabel(S, productId);
 
-export const rsDone = (S: Snapshot, rsId: string) => sum(S.rsh.filter((h) => act(h) && h.rsId === rsId), (h) => h.qtyDone);
+export function rsDone(S: Snapshot, rsId: string): number {
+  const row = byId(S.rs, rsId);
+  if (row && isCard(row)) { const t = cardTotals(S, row); return t.exited + t.scrapped; }
+  return sum(S.rsh.filter((h) => act(h) && h.rsId === rsId), (h) => h.qtyDone);
+}
 
 export type RsStatus = 'Menunggu' | 'Sebagian' | 'Selesai';
 export function rsStatus(S: Snapshot, r: RsRow): { done: number; left: number; status: RsStatus } {
@@ -83,7 +88,7 @@ export function validatePenanganan(S: Snapshot, d: PenangananInput): { ok: boole
 export function autoFromReturn(S: Snapshot, mv: { id: string; refId: string; qty: number; operatorId: string }, newId: (n: number) => string, now: Date): RshRow[] {
   const rwMov = byId(S.mov, mv.refId); if (!rwMov || rwMov.type !== 'REWORK') return [];
   const src = rwMov.refId; let left = Number(mv.qty); const out: RshRow[] = [];
-  S.rs.filter(act).filter((r) => r.kind === 'Rework' && r.refId === src).forEach((r) => {
+  S.rs.filter(act).filter((r) => r.kind === 'Rework' && !isCard(r) && r.refId === src).forEach((r) => {
     if (left <= 0) return;
     const alreadyAuto = sum(out.filter((h) => h.rsId === r.id), (h) => h.qtyDone);
     const sisa = Number(r.qty) - rsDone(S, r.id) - alreadyAuto, a = Math.min(sisa, left); if (a <= 0) return; left -= a;

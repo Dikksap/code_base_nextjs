@@ -1,4 +1,5 @@
 import { PO_OPEN } from './config';
+import { isCard } from './rework';
 import type { PoolRow, ProductionOrder, Snapshot } from './types';
 import { act, sum } from './util';
 
@@ -24,7 +25,12 @@ export function poolUnits(st: PoolStock): number {
 }
 
 export const startedOf = (S: Snapshot, poId: string) => sum(S.prod.filter((r) => act(r) && r.poId === poId && r.processId === 'P01'), (r) => r.qtyInput);
-export const scrapOf = (S: Snapshot, poId: string) => sum(S.prod.filter((r) => act(r) && r.poId === poId), (r) => r.qtyScrap) + sum(S.qc.filter((r) => act(r) && r.poId === poId), (r) => r.qtyScrap);
+/** Scrap selama rework (kartu), tidak tercatat di produksi maupun QC. */
+const cardScrap = (S: Snapshot, poId: string) => {
+  const cards = new Set(S.rs.filter((r) => act(r) && r.poId === poId && isCard(r)).map((r) => r.id));
+  return sum(S.rws.filter((s) => act(s) && cards.has(s.cardId)), (s) => s.qtyScrap);
+};
+export const scrapOf = (S: Snapshot, poId: string) => cardScrap(S, poId) + sum(S.prod.filter((r) => act(r) && r.poId === poId), (r) => r.qtyScrap) + sum(S.qc.filter((r) => act(r) && r.poId === poId), (r) => r.qtyScrap);
 /** Sisa yang boleh dimulai: target dikurangi yang sudah dimulai, ditambah scrap (unit yang dibuang boleh diganti). */
 export const poRemain = (S: Snapshot, po: ProductionOrder) => Math.max(0, Number(po.target) - (startedOf(S, po.id) - scrapOf(S, po.id)));
 /** Total sisa kebutuhan semua PO terbuka (opsional difilter), sebelum dikurangi stok bersama. */
