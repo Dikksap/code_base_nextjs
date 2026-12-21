@@ -1,9 +1,9 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { History, RotateCcw, Wrench } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageLoading } from "@/components/page-loading";
 import { PageHeader, pageContainerClass } from "@/components/page-header";
+import { cardLots, isCard } from "@/domain/rework";
 import { rsOpen, rsStatus } from "@/domain/rs";
 import {
   RsLogTable,
@@ -12,6 +12,7 @@ import {
   type RshRowView,
 } from "@/features/mes/mes-tables";
 import { PenangananForm } from "@/features/mes/penanganan-form";
+import { ReworkCards } from "@/features/mes/rework-cards";
 import {
   loadSnapshotDb,
   reasonsByKind,
@@ -40,6 +41,13 @@ async function ReworkContent() {
     reason: row.reason,
     handling: row.handling,
   }));
+  const cards = S.rs
+    .filter((r) => r.status === "AKTIF" && isCard(r))
+    .flatMap((r) => {
+      const lots = cardLots(S, r);
+      return lots.length ? [{ id: r.id, poId: r.poId, label: r.productLabel, rejectStage: r.stage, lots }] : [];
+    });
+  const steps = [...S.rws].reverse().slice(0, 30);
   const recentRs: RsLogRowView[] = [...S.rs]
     .reverse()
     .slice(0, 30)
@@ -76,20 +84,10 @@ async function ReworkContent() {
       <PageHeader
         icon={RotateCcw}
         title="Rework & Scrap"
-        description={
-          <>
-            Scrap ditutup lewat penanganan di sini. Rework selesai otomatis
-            saat unitnya dikembalikan ke QC 1 lewat{" "}
-            <Link
-              href="/mes/perpindahan"
-              className="font-medium text-primary underline underline-offset-4"
-            >
-              Input Perpindahan (RETURN)
-            </Link>
-            .
-          </>
-        }
+        description="Rework dikerjakan lewat Antrean rework di halaman tiap divisi dan QC. Rework lama tanpa kartu tetap diselesaikan lewat Perpindahan. Scrap ditutup lewat penanganan di sini."
       />
+
+      <ReworkCards cards={cards} steps={steps} />
 
       <PenangananForm
         openScrap={openScrap}

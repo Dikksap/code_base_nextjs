@@ -1,9 +1,10 @@
 import "server-only";
 
-import { NEXT, P, PO_OPEN, QC_PROC } from "@/domain/config";
+import { GROUP_SIZE, NEXT, P, PO_OPEN, QC_PROC } from "@/domain/config";
+import { diffDays, jakartaDay } from "@/domain/jadwal/tanggal";
 import { STAGES, dailyRows, stageStatus } from "@/domain/jadwal/realisasi";
 import { ledger } from "@/domain/ledger";
-import { isCard } from "@/domain/rework";
+import { cardLots, isCard } from "@/domain/rework";
 import { colorLabel, labelAt } from "@/domain/rs";
 import type { StageTarget } from "@/domain/stage";
 import type { Snapshot } from "@/domain/types";
@@ -203,6 +204,47 @@ export function movementQueue(S: Snapshot): MovementQueueItem[] {
       }),
     )
     .sort((a, b) => MOVE_ORDER[a.type] - MOVE_ORDER[b.type]);
+}
+
+/* ---------- Antrean rework per divisi ---------- */
+
+export interface ReworkQueueItem {
+  cardId: string;
+  round: number;
+  qty: number;
+  poId: string;
+  productId: string;
+  origin: string;
+  rejectStage: string;
+  causeProc: string;
+  firstAt: Date;
+  ageDays: number;
+  /** Pilihan ukuran; hanya diisi untuk Assembly. */
+  sizes: string[];
+}
+
+/** Kartu rework yang sedang berada di divisi `proc`, yang paling lama ditolak lebih dulu. */
+export function reworkQueue(S: Snapshot, proc: string, now: Date): ReworkQueueItem[] {
+  const sizesOf = (productId: string) => {
+    const p = byId(S.products, productId);
+    return S.products
+      .filter((x) => x.active && x.size !== GROUP_SIZE && p && x.name === p.name && x.variant === p.variant && x.color === p.color)
+      .map((x) => x.size);
+  };
+  return S.rs
+    .filter((r) => act(r) && isCard(r))
+    .flatMap((card) =>
+      cardLots(S, card)
+        .filter((l) => l.proc === proc)
+        .map((l) => ({
+          cardId: card.id, round: l.round, qty: l.qty, poId: card.poId, productId: card.productId,
+          origin: `${card.poId} · ${colorLabel(S, card.productId)}`,
+          rejectStage: card.stage, causeProc: card.causeProc!, firstAt: card.timestamp,
+          ageDays: Math.max(0, diffDays(jakartaDay(now), jakartaDay(card.timestamp))),
+          sizes: proc === P.ASSEMBLY ? sizesOf(card.productId) : [],
+        })),
+    )
+    .sort((a, b) => a.firstAt.getTime() - b.firstAt.getTime() || a.cardId.localeCompare(b.cardId));
 }
 
 /* ---------- Lot FG & sisa pengiriman ---------- */

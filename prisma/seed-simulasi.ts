@@ -20,7 +20,7 @@ import { act, byId } from "../src/domain/util";
 import { buildSchedule, type PoPlan } from "../src/domain/jadwal/jadwal";
 import type { Snapshot } from "../src/domain/types";
 import { loadPlanning } from "../src/features/laporan/queries";
-import { movementQueue, qcQueue } from "../src/features/mes/queries";
+import { movementQueue, qcQueue, reworkQueue } from "../src/features/mes/queries";
 import { resetTransactionData } from "../src/features/mes/reset";
 import { persistAudit, persistDelta } from "../src/features/mes/snapshot";
 import { db } from "../src/lib/db";
@@ -120,7 +120,7 @@ async function main() {
       const scrap = bad && qcStage === "QC 1" ? Math.floor(qty * (booth ? 0.04 : 0.01)) : 0;
       const pass = qty - rework - scrap;
       const first = Math.ceil(rework * 0.6);
-      const line = (i: number, qtyLine: number) => ({ reason: why[(seq + i) % why.length]!, handling: how[(seq + i) % how.length]!, qty: qtyLine });
+      const line = (i: number, qtyLine: number) => ({ reason: why[(seq + i) % why.length]!, handling: how[(seq + i) % how.length]!, qty: qtyLine, causeProc: [P.TOPCOAT, P.DECAL, P.BASECOAT][(seq + i) % 3]! });
       must(eng.submitQC({
         poId: c.poId, batchId: c.batchId, productId: c.productId, stage: qcStage, refId: c.refId, operatorId: operator(QC_PROC[qcStage]!),
         qtyCheck: qty, qtyPass: pass, qtyRework: rework, qtyScrap: scrap, note: note(), tanggal: day,
@@ -128,6 +128,17 @@ async function main() {
         ...(scrap ? scrapReasons() : {}),
       }), `${qcStage} ${c.refId}`);
       if (bad) { cumActual[qcStage] += pass; left -= qty; }
+    }
+  };
+  /** Kerjakan semua kartu rework satu tahap per hari, hilir lebih dulu. */
+  const rework = () => {
+    for (const proc of [P.QC2, P.ASSEMBLY, P.QC1, P.TOPCOAT, P.DECAL, P.BASECOAT, P.BUFFING]) {
+      for (const item of reworkQueue(S, proc, clock())) {
+        must(eng.submitReworkStep({
+          cardId: item.cardId, proc, round: item.round, operatorId: operator(proc), qtyOk: item.qty, qtyRework: 0, qtyScrap: 0, qtySendBack: 0,
+          size: item.sizes[seq % (item.sizes.length || 1)], note: note(), tanggal: day,
+        }), `rework ${item.cardId} ${proc}`);
+      }
     }
   };
   /** Bagi kapasitas harian ke pilihan yang tersedia. */
@@ -148,6 +159,7 @@ async function main() {
     tick = 0;
     worked++;
     // Hilir lebih dulu, sehingga tiap tahap mengerjakan hasil hari sebelumnya.
+    rework();
     inspect("QC 2");
 
     let assembly = capFor("Assembly", P.ASSEMBLY);

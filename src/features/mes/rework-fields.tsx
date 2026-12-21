@@ -1,12 +1,10 @@
 "use client";
 
-import { STAGES } from "@/domain/jadwal/realisasi";
 import { workProcs } from "@/domain/rework";
 import { Field, selectClass } from "./form-ui";
+import { procName } from "./rework-names";
 
 export interface CauseTarget { cause: string; target: string }
-
-export const procName = (id: string): string => STAGES.find((s) => s.pid === id)?.name ?? id;
 
 /** Tujuan mengikuti penyebab sampai diubah sendiri. */
 export const withCause = (value: CauseTarget, cause: string): CauseTarget => ({

@@ -74,7 +74,7 @@ export function PenangananForm({
       <EmptyState
         icon={RotateCcw}
         title="Tidak ada item scrap terbuka"
-        description="Item rework terbuka ditutup lewat perpindahan RETURN ke QC 1."
+        description="Rework dikerjakan lewat Antrean rework di halaman tiap divisi dan QC."
       />
     );
   }

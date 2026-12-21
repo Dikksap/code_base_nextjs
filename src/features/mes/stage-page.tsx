@@ -4,7 +4,8 @@ import { PageLoading } from "@/components/page-loading";
 import { PageHeader, pageContainerClass } from "@/components/page-header";
 import { colorMap, stageOptions } from "@/domain/stage";
 import { loadPlanning } from "@/features/laporan/queries";
-import { colorsList, reasonsByKind, stageTarget } from "./queries";
+import { colorsList, reasonsByKind, reworkQueue, stageTarget } from "./queries";
+import { ReworkQueue } from "./rework-queue";
 import { StageForm } from "./stage-form";
 
 const DESCRIPTIONS: Record<string, string> = {
@@ -32,6 +33,7 @@ async function StageContent({ proc }: { proc: string }) {
     <main className={pageContainerClass}>
       <PageHeader icon={Factory} title={options.title} description={DESCRIPTIONS[proc]} />
       <StageForm proc={proc} options={options} reasons={reasons} target={target} />
+      <ReworkQueue proc={proc} items={reworkQueue(p.S, proc, new Date(`${p.today}T05:00:00Z`))} operators={options.operators} reasons={reasons} />
     </main>
   );
 }

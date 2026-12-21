@@ -4,11 +4,13 @@ import { P } from "@/domain/config";
 import { PageHeader, pageContainerClass } from "@/components/page-header";
 import { QcHistoryTable, type QcRowView } from "@/features/mes/mes-tables";
 import { QcForm } from "@/features/mes/qc-form";
+import { ReworkQueue } from "@/features/mes/rework-queue";
 import {
   loadSnapshotDb,
   movementQueue,
   qcQueue,
   reasonsByKind,
+  reworkQueue,
 } from "@/features/mes/queries";
 
 export const metadata = { title: "Input QC — MES" };
@@ -37,7 +39,7 @@ export default async function QcPage() {
       <PageHeader
         icon={ShieldCheck}
         title="Quality Control"
-        description="QC 1 memeriksa hasil Topcoat dan barang yang kembali dari Rework. QC 2 memeriksa hasil Assembly; yang lolos menjadi Finished Goods."
+        description="QC 1 memeriksa hasil Topcoat, QC 2 memeriksa hasil Assembly; yang lolos QC 2 menjadi Finished Goods. Helm rework diperiksa di Antrean rework."
       />
 
       <QcForm
@@ -46,6 +48,10 @@ export default async function QcPage() {
         reasons={reasons}
         unmoved={movementQueue(S).filter((m) => m.toProcess === P.QC1).reduce((t, m) => t + m.remaining, 0)}
       />
+
+      {[P.QC1, P.QC2].map((proc) => (
+        <ReworkQueue key={proc} proc={proc} items={reworkQueue(S, proc, new Date())} operators={S.operators.filter((o) => o.active && o.processId === proc)} reasons={reasons} />
+      ))}
 
       <section className="space-y-3">
         <div className="flex items-center gap-2">
