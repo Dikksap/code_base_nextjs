@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Factory, LogOut, ShieldCheck, Users } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,7 +46,7 @@ async function Beranda() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b bg-card/85 backdrop-blur">
+      <header className="app-bar sticky top-0 z-40 border-b bg-card/85 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-[1800px] items-center justify-between gap-4 px-4 sm:px-5 lg:px-6 xl:px-8">
           <Brand href="/beranda" />
           <div className="flex items-center gap-3">
@@ -55,6 +56,7 @@ async function Beranda() {
               </span>
               <span className="max-w-48 truncate text-sm font-medium">{user.name}</span>
             </div>
+            <ThemeToggle />
             <form action={logout}>
               <Button type="submit" variant="outline" size="sm">
                 <LogOut />

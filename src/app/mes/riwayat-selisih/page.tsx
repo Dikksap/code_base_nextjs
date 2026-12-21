@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { History } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { Input } from "@/components/ui/input";
 import { STAGES } from "@/domain/jadwal/realisasi";
@@ -13,7 +15,15 @@ export const metadata = { title: "Riwayat Selisih — MES" };
 
 const STATUSES = ["Tercapai", "Tidak tercapai", "Tanpa target"];
 
-export default async function RiwayatSelisihPage({ searchParams }: { searchParams: Promise<{ sampai?: string; status?: string; tahap?: string }> }) {
+export default function RiwayatSelisihPage({ searchParams }: { searchParams: Promise<{ sampai?: string; status?: string; tahap?: string }> }) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <RiwayatSelisihContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function RiwayatSelisihContent({ searchParams }: { searchParams: Promise<{ sampai?: string; status?: string; tahap?: string }> }) {
   const q = await searchParams;
   const p = await loadPlanning();
   const until = isDay(q.sampai) ?? p.today;

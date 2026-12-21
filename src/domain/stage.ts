@@ -5,6 +5,7 @@
  */
 import { DUP_WINDOW_MIN, GROUP_SIZE, ID_PREFIX, PO_OPEN } from './config';
 import { MesEngine, type Result } from './engine';
+import type { StageStatus } from './jadwal/realisasi';
 import { cloneSnap, ledger } from './ledger';
 import { openDemand, poolStock, poolUnits, poRemain } from './pool';
 import { buildRsRows, colorLabel, productLabel, rsCheck, type RsSource } from './rs';
@@ -80,6 +81,15 @@ function orderedCandidates(S: Snapshot, pick: string, rank: Rank): ProductionOrd
 /* ---------- Pilihan form ---------- */
 
 export interface StageChoice { value: string; label: string; tersedia: number }
+/** Target dan realisasi tahap pada satu tanggal (dari jadwal/kapasitas). */
+export interface StageTarget {
+  day: string;
+  daily: number;
+  dailyActual: number;
+  cumTarget: number;
+  cumActual: number;
+  status: StageStatus;
+}
 export interface StageOptions {
   title: string;
   pickLabel: string;

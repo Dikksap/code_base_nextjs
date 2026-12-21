@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Boxes, Factory, ShieldCheck } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -25,10 +26,11 @@ const FEATURES = [
 export default function Home() {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b bg-card/80 backdrop-blur">
+      <header className="app-bar border-b bg-card/80 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
           <Brand />
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Button asChild variant="ghost" size="sm">
               <Link href="/login">Masuk</Link>
             </Button>

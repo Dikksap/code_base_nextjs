@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { History, Truck } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader, pageContainerClass } from "@/components/page-header";
 import { PengirimanHistoryTable, type PengirimanRowView } from "@/features/mes/mes-tables";
 import { PengirimanForm } from "@/features/mes/pengiriman-form";
@@ -7,7 +9,15 @@ import { fgLots, loadSnapshotDb } from "@/features/mes/queries";
 
 export const metadata = { title: "Pengiriman — MES" };
 
-export default async function PengirimanPage() {
+export default function PengirimanPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <PengirimanContent />
+    </Suspense>
+  );
+}
+
+async function PengirimanContent() {
   const S = await loadSnapshotDb();
   const lots = fgLots(S);
   const recent: PengirimanRowView[] = [...S.ship]

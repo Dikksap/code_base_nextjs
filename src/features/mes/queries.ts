@@ -1,11 +1,14 @@
 import "server-only";
 
 import { NEXT, P, PO_OPEN, QC_PROC } from "@/domain/config";
+import { STAGES, dailyRows, stageStatus } from "@/domain/jadwal/realisasi";
 import { ledger } from "@/domain/ledger";
 import { colorLabel, labelAt } from "@/domain/rs";
+import type { StageTarget } from "@/domain/stage";
 import type { Snapshot } from "@/domain/types";
 import { act, byId } from "@/domain/util";
 import { stamp } from "@/features/laporan/format";
+import type { Planning } from "@/features/laporan/queries";
 import { db } from "@/lib/db";
 import { loadSnapshot } from "./snapshot";
 
@@ -227,6 +230,26 @@ export function fgLots(S: Snapshot): FgLot[] {
     })
     .filter((l) => l.remaining > 0)
     .sort((a, b) => b.id.localeCompare(a.id));
+}
+
+/* ---------- Target tahap untuk input per tahap ---------- */
+
+/** Target dan realisasi tahap `proc` pada tanggal laporan terakhir (hari ini / tanggal simulasi). */
+export function stageTarget(p: Planning, proc: string): StageTarget | undefined {
+  const stage = STAGES.find((s) => s.pid === proc);
+  if (!stage) return undefined;
+  const row = dailyRows(p.S, p.capacity, p.settings.startDate, p.holidays, p.today).at(-1);
+  const name = stage.name;
+  const cumTarget = row?.cumTarget[name] ?? 0;
+  const cumActual = row?.cumActual[name] ?? 0;
+  return {
+    day: p.today,
+    daily: row?.target[name] ?? 0,
+    dailyActual: row?.actual[name] ?? 0,
+    cumTarget,
+    cumActual,
+    status: stageStatus(cumTarget, cumActual),
+  };
 }
 
 /* ---------- Data referensi langsung dari DB ---------- */

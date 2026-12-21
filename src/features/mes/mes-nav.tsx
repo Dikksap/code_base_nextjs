@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Activity,
   ArrowLeftRight,
   Boxes,
   CalendarCog,
@@ -51,7 +52,10 @@ type NavItem = { href: string; label: string; icon: LucideIcon };
 const GROUPS: { label: string; adminOnly?: boolean; items: NavItem[] }[] = [
   {
     label: "Ringkasan",
-    items: [{ href: "/mes", label: "Dashboard", icon: LayoutDashboard }],
+    items: [
+      { href: "/mes", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/mes/monitoring-hasil-produksi", label: "Monitoring Produksi", icon: Activity },
+    ],
   },
   {
     label: "Input per Tahap",

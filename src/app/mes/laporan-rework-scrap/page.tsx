@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { ChartColumnBig } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,7 +16,15 @@ function Pareto({ title, label, rows }: { title: string; label: string; rows: Sh
   return <Report title={title} head={[label, "Unit", "% dari total"]} rows={rows.map((r) => [r.label, r.units, pct(r.pct)])} />;
 }
 
-export default async function LaporanReworkScrapPage({ searchParams }: { searchParams: Promise<{ dari?: string; sampai?: string }> }) {
+export default function LaporanReworkScrapPage({ searchParams }: { searchParams: Promise<{ dari?: string; sampai?: string }> }) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <LaporanReworkScrapContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function LaporanReworkScrapContent({ searchParams }: { searchParams: Promise<{ dari?: string; sampai?: string }> }) {
   const q = await searchParams;
   const { S } = await loadPlanning();
   const range = { from: isDay(q.dari), to: isDay(q.sampai) };

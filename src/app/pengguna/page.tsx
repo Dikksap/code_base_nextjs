@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Users } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { PageHeader, pageContainerClass } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { PenggunaTable } from "@/features/pengguna/pengguna-table";
@@ -31,15 +32,18 @@ async function ManajemenPengguna() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b bg-card/85 backdrop-blur">
+      <header className="app-bar sticky top-0 z-40 border-b bg-card/85 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-[1800px] items-center justify-between gap-4 px-4 sm:px-5 lg:px-6 xl:px-8">
           <Brand href="/beranda" />
-          <Button asChild variant="outline" size="sm">
-            <Link href="/beranda">
-              <ArrowLeft />
-              Beranda
-            </Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button asChild variant="outline" size="sm">
+              <Link href="/beranda">
+                <ArrowLeft />
+                Beranda
+              </Link>
+            </Button>
+          </div>
         </div>
       </header>
 

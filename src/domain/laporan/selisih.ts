@@ -97,7 +97,7 @@ export function riwayatSelisih(input: SelisihInput, until: string, decalCap: num
     STAGES.map(({ name, pid }, i): RiwayatRow => {
       const prev = i === 0 ? null : STAGES[i - 1]!.name;
       const b = breakdown(input, i, r.day, r.day, r.target[name], r.actual[name], prev ? r.actual[prev] : null, decalCap);
-      const status = b.target === 0 && b.actual === 0 ? "Tanpa target" : b.gap === 0 ? "Tercapai" : "Tidak tercapai";
+      const status = b.target === 0 ? "Tanpa target" : b.gap === 0 ? "Tercapai" : "Tidak tercapai";
       const dtDetail = DOWNTIME_CAUSES
         .map((c) => [c, sum(input.downtime.filter((d) => d.processId === pid && d.day === r.day && d.cause === c), (d) => d.minutes)] as const)
         .filter(([, m]) => m > 0).map(([c, m]) => `${c} ${m} mnt`).join("; ");

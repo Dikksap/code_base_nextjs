@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { TrendingUp } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,7 +21,15 @@ const TONE: Record<StageStatus, string> = {
 };
 const short = (day: string) => fmtDay(day).replace(/^\S+,? /, "").replace(/ \d{4}$/, "");
 
-export default async function RealisasiPage({ searchParams }: { searchParams: Promise<{ tanggal?: string; tahap?: string }> }) {
+export default function RealisasiPage({ searchParams }: { searchParams: Promise<{ tanggal?: string; tahap?: string }> }) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <RealisasiContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function RealisasiContent({ searchParams }: { searchParams: Promise<{ tanggal?: string; tahap?: string }> }) {
   const q = await searchParams;
   const p = await loadPlanning();
   // Kurva S: 120 hari sejak tanggal mulai; realisasi setelah hari ini dikosongkan.

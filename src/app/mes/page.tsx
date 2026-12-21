@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { AlertTriangle, Factory, LayoutDashboard } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader, pageContainerClass } from "@/components/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -51,7 +53,15 @@ function ChartCard({ title, children }: { title: string; children: React.ReactNo
   );
 }
 
-export default async function MesDashboardPage({ searchParams }: { searchParams: Promise<Partial<Params>> }) {
+export default function MesDashboardPage({ searchParams }: { searchParams: Promise<Partial<Params>> }) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <MesDashboardContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function MesDashboardContent({ searchParams }: { searchParams: Promise<Partial<Params>> }) {
   const [sp, p] = await Promise.all([searchParams, loadPlanning()]);
   const filter = {
     from: isDay(sp.dari), to: isDay(sp.sampai),

@@ -7,13 +7,23 @@ import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { StageOptions } from "@/domain/stage";
+import type { StageStatus } from "@/domain/jadwal/realisasi";
+import { fmtDay } from "@/domain/jadwal/tanggal";
+import type { StageOptions, StageTarget } from "@/domain/stage";
+import { num, pct } from "@/features/laporan/format";
 import { submitStageAction } from "./actions";
 import { ErrorList, Field, formCardClass, selectClass, textareaClass } from "./form-ui";
 
 type Reasons = Record<"REWORK_REASON" | "REWORK_HANDLING" | "SCRAP_REASON" | "SCRAP_HANDLING", string[]>;
 
-const num = (s: string) => (s.trim() === "" ? 0 : Number(s));
+const TARGET_TONE: Record<StageStatus, string> = {
+  Sesuai: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+  Mepet: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  Tertinggal: "bg-destructive/15 text-destructive",
+  "-": "bg-muted text-muted-foreground",
+};
+
+const toNum = (s: string) => (s.trim() === "" ? 0 : Number(s));
 
 function Select({ label, value, onChange, placeholder, items }: {
   label: string;
@@ -34,7 +44,7 @@ function Select({ label, value, onChange, placeholder, items }: {
 
 const plain = (list: string[]) => list.map((x) => ({ value: x, label: x }));
 
-export function StageForm({ proc, options, reasons }: { proc: string; options: StageOptions; reasons: Reasons }) {
+export function StageForm({ proc, options, reasons, target }: { proc: string; options: StageOptions; reasons: Reasons; target?: StageTarget }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [errors, setErrors] = useState<string[]>([]);
@@ -56,14 +66,19 @@ export function StageForm({ proc, options, reasons }: { proc: string; options: S
   const choice = options.choices.find((c) => c.value === pick);
   const sizes = options.sizes[pick] ?? [];
   const chosenSize = sizes.length === 1 ? sizes[0]! : sizes.includes(size) ? size : "";
-  const rw = options.rework ? num(rework) : 0;
-  const sc = options.defects ? num(scrap) : 0;
-  const ok = num(qty) - rw - sc;
+  const rw = options.rework ? toNum(rework) : 0;
+  const sc = options.defects ? toNum(scrap) : 0;
+  const ok = toNum(qty) - rw - sc;
 
   const available = options.pickLabel ? choice?.tersedia : options.sisa;
   // Decal: scrap tidak mengurangi kebutuhan PO, jadi batasnya berlaku pada hasil OK (stok dicek server).
-  const limited = proc === "P03" ? ok : num(qty);
+  const limited = proc === "P03" ? ok : toNum(qty);
   const over = available !== undefined && limited > available;
+  const targetLeft = target ? Math.max(0, target.daily - target.dailyActual) : 0;
+  const qtyHint = [
+    available === undefined ? null : `Tersedia: ${available} pcs`,
+    target && target.daily > 0 ? (targetLeft > 0 ? `Sisa target hari ini: ${num(targetLeft)} pcs` : "Target hari ini tercapai") : null,
+  ].filter(Boolean).join(" · ") || undefined;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -75,7 +90,7 @@ export function StageForm({ proc, options, reasons }: { proc: string; options: S
         operatorId,
         pick: pick || undefined,
         size: chosenSize || undefined,
-        qty: num(qty),
+        qty: toNum(qty),
         rework: rw,
         scrap: sc,
         note: note.trim() || undefined,
@@ -122,6 +137,30 @@ export function StageForm({ proc, options, reasons }: { proc: string; options: S
         </Alert>
       ) : null}
 
+      {target ? (
+        <div className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
+          <div className="space-y-0.5">
+            <p className="text-xs text-muted-foreground">Target hari ini · {fmtDay(target.day)}</p>
+            <p className="text-lg font-semibold tabular-nums">{num(target.daily)} pcs</p>
+            <p className="text-xs text-muted-foreground">
+              Realisasi {num(target.dailyActual)} pcs
+              {target.daily > 0 ? ` · ${pct(target.dailyActual / target.daily)}` : ""}
+              {target.daily > 0 ? (targetLeft > 0 ? ` · sisa ${num(targetLeft)} pcs` : " · tercapai") : ""}
+            </p>
+          </div>
+          <div className="space-y-0.5">
+            <p className="text-xs text-muted-foreground">Kumulatif s/d hari ini</p>
+            <p className="text-lg font-semibold tabular-nums">{num(target.cumActual)} / {num(target.cumTarget)} pcs</p>
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              {target.cumTarget ? `${pct(target.cumActual / target.cumTarget)} dari target` : "belum ada target"}
+              {target.status !== "-" ? (
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TARGET_TONE[target.status]}`}>{target.status}</span>
+              ) : null}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
       <div className="grid gap-4 md:grid-cols-2">
         <Select
           label="Operator" value={operatorId} onChange={setOperatorId} placeholder="— Pilih operator —"
@@ -144,7 +183,7 @@ export function StageForm({ proc, options, reasons }: { proc: string; options: S
       </div>
 
       <div className="grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-3">
-        <Field label="Jumlah dikerjakan (pcs)" hint={available === undefined ? undefined : `Tersedia: ${available} pcs`}>
+        <Field label="Jumlah dikerjakan (pcs)" hint={qtyHint}>
           <Input type="number" min={1} step={1} value={qty} onChange={(e) => setQty(e.target.value)} required />
         </Field>
         {options.rework ? (

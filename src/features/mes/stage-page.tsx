@@ -1,7 +1,10 @@
+import { Suspense } from "react";
 import { Factory } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader, pageContainerClass } from "@/components/page-header";
 import { colorMap, stageOptions } from "@/domain/stage";
-import { colorsList, loadSnapshotDb, reasonsByKind } from "./queries";
+import { loadPlanning } from "@/features/laporan/queries";
+import { colorsList, reasonsByKind, stageTarget } from "./queries";
 import { StageForm } from "./stage-form";
 
 const DESCRIPTIONS: Record<string, string> = {
@@ -12,14 +15,23 @@ const DESCRIPTIONS: Record<string, string> = {
   P06: "Unit lolos QC 1 dibagi ke PO menurut peringkat jadwal. Perpindahan ke dan dari Assembly tercatat otomatis.",
 };
 
-export async function StagePage({ proc }: { proc: string }) {
-  const [S, colors, reasons] = await Promise.all([loadSnapshotDb(), colorsList(), reasonsByKind()]);
-  const options = stageOptions(S, colorMap(colors), proc);
+export function StagePage({ proc }: { proc: string }) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <StageContent proc={proc} />
+    </Suspense>
+  );
+}
+
+async function StageContent({ proc }: { proc: string }) {
+  const [p, colors, reasons] = await Promise.all([loadPlanning(), colorsList(), reasonsByKind()]);
+  const options = stageOptions(p.S, colorMap(colors), proc);
+  const target = stageTarget(p, proc);
 
   return (
     <main className={pageContainerClass}>
       <PageHeader icon={Factory} title={options.title} description={DESCRIPTIONS[proc]} />
-      <StageForm proc={proc} options={options} reasons={reasons} />
+      <StageForm proc={proc} options={options} reasons={reasons} target={target} />
     </main>
   );
 }

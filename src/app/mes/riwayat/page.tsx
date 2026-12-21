@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { ScrollText } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { inRange } from "@/domain/laporan/produksi";
 import { labelAt } from "@/domain/rs";
@@ -19,7 +21,15 @@ interface Entry {
   sizedBy: string; qty: number; ok: number | string; rework: number | string; scrap: number | string; operatorId: string; status: string; note: string;
 }
 
-export default async function RiwayatPage({ searchParams }: { searchParams: Promise<{ jenis?: string; dari?: string; sampai?: string }> }) {
+export default function RiwayatPage({ searchParams }: { searchParams: Promise<{ jenis?: string; dari?: string; sampai?: string }> }) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <RiwayatContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function RiwayatContent({ searchParams }: { searchParams: Promise<{ jenis?: string; dari?: string; sampai?: string }> }) {
   const q = await searchParams;
   const range = { from: isDay(q.dari), to: isDay(q.sampai) };
   const [S, logs] = await Promise.all([loadSnapshotDb(), db.auditLog.findMany({ orderBy: [{ at: "desc" }, { id: "desc" }] })]);

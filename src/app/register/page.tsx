@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { register } from "@/app/actions/auth";
 import { AuthForm } from "@/components/auth-form";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/session";
 
@@ -29,6 +30,9 @@ async function Register() {
   if (await getCurrentUser()) redirect("/beranda");
   return (
     <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-gradient-to-b from-background to-muted/60 px-4 py-12">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
       <div
         aria-hidden
         className="pointer-events-none absolute -top-32 left-1/2 size-96 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl"

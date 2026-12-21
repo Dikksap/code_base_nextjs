@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { CalendarCog } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { Input } from "@/components/ui/input";
 import { buildCalendar } from "@/domain/jadwal/kalender";
@@ -11,7 +13,15 @@ import { Field, formCardClass } from "@/features/mes/form-ui";
 
 export const metadata = { title: "Pengaturan Jadwal — MES" };
 
-export default async function PengaturanJadwalPage() {
+export default function PengaturanJadwalPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <PengaturanJadwalContent />
+    </Suspense>
+  );
+}
+
+async function PengaturanJadwalContent() {
   const p = await loadPlanning();
   const s = p.settings;
   const fields: [string, string, number][] = [

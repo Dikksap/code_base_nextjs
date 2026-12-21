@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { History, RotateCcw, Wrench } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader, pageContainerClass } from "@/components/page-header";
 import { rsOpen, rsStatus } from "@/domain/rs";
 import {
@@ -17,7 +19,15 @@ import {
 
 export const metadata = { title: "Rework & Scrap — MES" };
 
-export default async function ReworkPage() {
+export default function ReworkPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <ReworkContent />
+    </Suspense>
+  );
+}
+
+async function ReworkContent() {
   const S = await loadSnapshotDb();
   const [reasons] = await Promise.all([reasonsByKind()]);
   const openScrap = rsOpen(S, "Scrap").map(({ row, left }) => ({

@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { PageLoading } from "@/components/page-loading";
 import { ReasonForm } from "@/features/mes/master-forms";
 import { reasonsByKind } from "@/features/mes/queries";
 
@@ -12,7 +14,15 @@ const KIND_LABEL: Record<string, string> = {
   SCRAP_HANDLING: "Penanganan scrap",
 };
 
-export default async function MasterAlasanPage() {
+export default function MasterAlasanPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <MasterAlasanContent />
+    </Suspense>
+  );
+}
+
+async function MasterAlasanContent() {
   const reasons = await reasonsByKind();
 
   return (

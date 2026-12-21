@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { TimerOff } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { Input } from "@/components/ui/input";
 import { fmtDay } from "@/domain/jadwal/tanggal";
@@ -11,7 +13,15 @@ import { Field, formCardClass, selectClass } from "@/features/mes/form-ui";
 
 export const metadata = { title: "Downtime — MES" };
 
-export default async function DowntimePage() {
+export default function DowntimePage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <DowntimeContent />
+    </Suspense>
+  );
+}
+
+async function DowntimeContent() {
   const p = await loadPlanning();
   const processes = p.S.processes
     .filter((x) => x.active && (x.kind === "Produksi" || x.kind === "QC"))

@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { PackageCheck } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { byId, sum, act } from "@/domain/util";
 import { num, stamp } from "@/features/laporan/format";
@@ -8,7 +10,15 @@ import { loadSnapshotDb } from "@/features/mes/queries";
 export const metadata = { title: "Finished Goods — MES" };
 
 /** Sama dengan tab FINISHED_GOODS: lot dari QC 2 Pass, sisa stok = Qty FG - terkirim. */
-export default async function FinishedGoodsPage() {
+export default function FinishedGoodsPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <FinishedGoodsContent />
+    </Suspense>
+  );
+}
+
+async function FinishedGoodsContent() {
   const S = await loadSnapshotDb();
   const lots = [...S.fg].reverse().map((f) => {
     const product = byId(S.products, f.productId);

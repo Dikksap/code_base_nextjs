@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Home, LogOut } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import { Brand } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { MesMobileNav, MesSidebarNav } from "@/features/mes/mes-nav";
 import { getCurrentUser } from "@/lib/session";
@@ -42,9 +43,10 @@ async function MesShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen w-full bg-background">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r bg-card lg:flex">
-        <div className="flex h-14 items-center border-b px-4">
+      <aside className="app-bar sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r bg-card lg:flex">
+        <div className="flex h-14 items-center justify-between border-b px-4">
           <Brand href="/mes" />
+          <ThemeToggle />
         </div>
         <MesSidebarNav isAdmin={user.role === "ADMIN"} />
         <div className="space-y-2 border-t p-2.5">
@@ -80,13 +82,16 @@ async function MesShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-card/85 px-4 backdrop-blur lg:hidden">
+        <header className="app-bar sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-card/85 px-4 backdrop-blur lg:hidden">
           <Brand href="/mes" />
-          <MesMobileNav
-            isAdmin={user.role === "ADMIN"}
-            userName={user.name}
-            userEmail={user.email}
-          />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <MesMobileNav
+              isAdmin={user.role === "ADMIN"}
+              userName={user.name}
+              userEmail={user.email}
+            />
+          </div>
         </header>
         <div className="flex flex-1 flex-col">{children}</div>
       </div>

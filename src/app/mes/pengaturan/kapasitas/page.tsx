@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { Gauge } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { Input } from "@/components/ui/input";
 import { buildSchedule } from "@/domain/jadwal/jadwal";
@@ -17,7 +19,15 @@ const INPUTS = [
   ["rejectPct", "Reject %"], ["waitHours", "Tunggu (jam)"], ["knownCapacity", "ATAU kapasitas diketahui"],
 ] as const;
 
-export default async function KapasitasPage() {
+export default function KapasitasPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <KapasitasContent />
+    </Suspense>
+  );
+}
+
+async function KapasitasContent() {
   const p = await loadPlanning();
   const cap = p.capacity;
   const schedule = buildSchedule(p.S, cap, p.settings, p.holidays, p.plans);

@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { SearchCheck } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -56,7 +58,15 @@ function StageRow({ s }: { s: SelisihStage }) {
   );
 }
 
-export default async function SelisihPage({ searchParams }: { searchParams: Promise<{ dari?: string; sampai?: string }> }) {
+export default function SelisihPage({ searchParams }: { searchParams: Promise<{ dari?: string; sampai?: string }> }) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <SelisihContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function SelisihContent({ searchParams }: { searchParams: Promise<{ dari?: string; sampai?: string }> }) {
   const q = await searchParams;
   const p = await loadPlanning();
   const from = isDay(q.dari) ?? p.settings.startDate;

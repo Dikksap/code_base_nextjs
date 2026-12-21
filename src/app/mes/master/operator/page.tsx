@@ -1,12 +1,22 @@
+import { Suspense } from "react";
 import { UserRound } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import { PageLoading } from "@/components/page-loading";
 import { OperatorForm } from "@/features/mes/master-forms";
 import { OperatorTable, type OperatorTableView } from "@/features/mes/master-tables";
 import { loadSnapshotDb, processName } from "@/features/mes/queries";
 
 export const metadata = { title: "Operator — Master MES" };
 
-export default async function MasterOperatorPage() {
+export default function MasterOperatorPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <MasterOperatorContent />
+    </Suspense>
+  );
+}
+
+async function MasterOperatorContent() {
   const S = await loadSnapshotDb();
 
   const operatorRows: OperatorTableView[] = [...S.operators].reverse().map((o) => ({

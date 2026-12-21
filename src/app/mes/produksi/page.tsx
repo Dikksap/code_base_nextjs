@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { Factory, History } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader, pageContainerClass } from "@/components/page-header";
 import { ProduksiHistoryTable, type ProduksiRowView } from "@/features/mes/mes-tables";
 import { ProduksiForm } from "@/features/mes/produksi-form";
@@ -12,7 +14,15 @@ import {
 
 export const metadata = { title: "Input Produksi — MES" };
 
-export default async function ProduksiPage() {
+export default function ProduksiPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <ProduksiContent />
+    </Suspense>
+  );
+}
+
+async function ProduksiContent() {
   const S = await loadSnapshotDb();
   const [reasons] = await Promise.all([reasonsByKind()]);
   const recent: ProduksiRowView[] = [...S.prod]

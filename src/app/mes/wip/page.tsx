@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { Layers } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { colorLabel } from "@/domain/rs";
@@ -20,7 +22,15 @@ const tone = (r: WipRow) =>
       : r.status === "WIP - Ada Rework" ? "bg-amber-100 text-amber-800"
         : r.status === "WIP" ? "bg-blue-100 text-blue-800" : "bg-muted text-muted-foreground";
 
-export default async function WipPage() {
+export default function WipPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <WipContent />
+    </Suspense>
+  );
+}
+
+async function WipContent() {
   const { S } = await loadPlanning();
   const byPo = wipByPo(S);
   const pool = poolWipReport(S.pool);

@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { CalendarRange } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,7 +28,15 @@ const STATUS: Record<ScheduleRow["status"], string> = {
   "Tanpa deadline": "bg-muted text-muted-foreground",
 };
 
-export default async function JadwalPage({ searchParams }: { searchParams: Promise<{ tampilan?: string }> }) {
+export default function JadwalPage({ searchParams }: { searchParams: Promise<{ tampilan?: string }> }) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <JadwalContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function JadwalContent({ searchParams }: { searchParams: Promise<{ tampilan?: string }> }) {
   const list = (await searchParams).tampilan === "daftar";
   const p = await loadPlanning();
   const rows = buildSchedule(p.S, p.capacity, p.settings, p.holidays, p.plans);

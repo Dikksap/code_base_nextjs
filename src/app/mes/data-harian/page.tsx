@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { NotebookPen } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { Input } from "@/components/ui/input";
 import { DIVISIONS } from "@/domain/jadwal/types";
@@ -19,7 +21,15 @@ const median = (v: number[]) => {
   return s.length ? (s[(s.length - 1) >> 1]! + s[s.length >> 1]!) / 2 : null;
 };
 
-export default async function DataHarianPage() {
+export default function DataHarianPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <DataHarianContent />
+    </Suspense>
+  );
+}
+
+async function DataHarianContent() {
   const p = await loadPlanning();
   const label = (key: string) => DIVISIONS.find((d) => d.key === key)?.label ?? key;
   const summary = DIVISIONS.map(({ key, label: name }) => {

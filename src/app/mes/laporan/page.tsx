@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { FileBarChart } from "lucide-react";
+import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -54,7 +56,15 @@ function ChartCard({ title, children }: { title: string; children: React.ReactNo
   );
 }
 
-export default async function LaporanPage({ searchParams }: { searchParams: Promise<Params> }) {
+export default function LaporanPage({ searchParams }: { searchParams: Promise<Params> }) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <LaporanContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function LaporanContent({ searchParams }: { searchParams: Promise<Params> }) {
   const q = await searchParams;
   const p = await loadPlanning();
   const { S } = p;

@@ -1,12 +1,22 @@
+import { Suspense } from "react";
 import { Package } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import { PageLoading } from "@/components/page-loading";
 import { ProductForm } from "@/features/mes/master-forms";
 import { ProductTable, type ProductTableView } from "@/features/mes/master-tables";
 import { loadSnapshotDb } from "@/features/mes/queries";
 
 export const metadata = { title: "Produk — Master MES" };
 
-export default async function MasterProdukPage() {
+export default function MasterProdukPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <MasterProdukContent />
+    </Suspense>
+  );
+}
+
+async function MasterProdukContent() {
   const S = await loadSnapshotDb();
 
   const productRows: ProductTableView[] = [...S.products].reverse().map((p) => ({

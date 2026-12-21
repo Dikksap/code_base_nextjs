@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
+import { PageLoading } from "@/components/page-loading";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { resetPreview } from "@/features/mes/reset";
@@ -7,7 +9,15 @@ import { db } from "@/lib/db";
 
 export const metadata = { title: "Reset Data — Master MES" };
 
-export default async function ResetPage() {
+export default function ResetPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <ResetContent />
+    </Suspense>
+  );
+}
+
+async function ResetContent() {
   await connection();
   const preview = await resetPreview(db);
 

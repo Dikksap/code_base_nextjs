@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { ClipboardList } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import { PageLoading } from "@/components/page-loading";
 import { colorLabel } from "@/domain/rs";
 import { PoForm } from "@/features/mes/master-forms";
 import { PoTable, type PoTableView } from "@/features/mes/master-tables";
@@ -7,7 +9,15 @@ import { loadSnapshotDb } from "@/features/mes/queries";
 
 export const metadata = { title: "Production Order — Master MES" };
 
-export default async function MasterPoPage() {
+export default function MasterPoPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <MasterPoContent />
+    </Suspense>
+  );
+}
+
+async function MasterPoContent() {
   const S = await loadSnapshotDb();
 
   const poRows: PoTableView[] = [...S.pos].reverse().map((po) => ({
