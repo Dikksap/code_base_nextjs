@@ -217,7 +217,7 @@ export class MesEngine {
     if (!t) return fail([`ID ${recordId} tidak ditemukan.`]);
     if (t.status !== 'AKTIF') return fail([`${recordId} berstatus ${t.status} (sudah dibatalkan).`]);
     const exit = t as { cardStepId?: string; refId?: string };
-    const exitStep = exit.cardStepId || (kind === 'mov' ? S.prod.find((r) => r.id === exit.refId)?.cardStepId : '');
+    const exitStep = exit.cardStepId || (kind === 'mov' ? S.prod.find((r) => r.id === exit.refId && r.processId === P.ASSEMBLY)?.cardStepId : '');
     if (exitStep) return fail([`Batalkan lewat langkah rework ${exitStep}.`]);
     const fgs = kind === 'qc' ? S.fg.filter((f) => act(f) && f.refQcId === recordId) : [];
     for (const f of fgs) {
@@ -257,6 +257,7 @@ export class MesEngine {
     const card = byId(S.rs, step.cardId)!;
     const qcIds = S.qc.filter((q) => act(q) && q.cardStepId === stepId).map((q) => q.id);
     const prodIds = S.prod.filter((r) => act(r) && r.cardStepId === stepId).map((r) => r.id);
+    const autoRefs = S.prod.filter((r) => prodIds.includes(r.id) && r.processId === P.ASSEMBLY).map((r) => r.id);
     const fgs = S.fg.filter((f) => act(f) && qcIds.includes(f.refQcId));
     for (const f of fgs) {
       const sp = S.ship.filter((s) => act(s) && s.fgId === f.id);
@@ -267,7 +268,7 @@ export class MesEngine {
       off(C.rws, (r) => r.id === stepId);
       off(C.qc, (r) => qcIds.includes(r.id));
       off(C.prod, (r) => prodIds.includes(r.id));
-      off(C.mov, (r) => prodIds.includes(r.refId));
+      off(C.mov, (r) => autoRefs.includes(r.refId));
       off(C.fg, (r) => qcIds.includes(r.refQcId));
       const scrap = C.rs.filter((r) => r.refId === stepId).map((r) => r.id);
       off(C.rsh, (r) => scrap.includes(r.rsId));
@@ -275,8 +276,12 @@ export class MesEngine {
     };
     const delta = ledgerDelta(S, apply, card.poId);
     if (delta.errors.length) return { ok: false, errors: delta.errors, message: `DITOLAK: pembatalan membuat data tidak konsisten. Batalkan transaksi turunan terlebih dulu.\n- ${delta.errors.join('\n- ')}` };
+    const rows = () => [...S.qc, ...S.prod, ...S.mov, ...S.fg, ...S.rs, ...S.rsh];
+    const live = rows().filter(act);
     apply(S);
-    this.audit.push({ at: this.clock(), action: 'CANCEL', record: stepId, reason, detail: `Status AKTIF -> VOID; Kartu=${card.id}; PO=${card.poId}` });
+    const at = this.clock();
+    this.audit.push({ at, action: 'CANCEL', record: stepId, reason, detail: `Status AKTIF -> VOID; Kartu=${card.id}; PO=${card.poId}` });
+    live.filter((r) => !act(r)).forEach((r) => this.audit.push({ at, action: 'CANCEL', record: r.id, reason: `Otomatis: langkah rework ${stepId} dibatalkan`, detail: `Status AKTIF -> VOID; PO=${card.poId}` }));
     this.refresh(card.poId);
     return { ok: true, errors: [], message: `${stepId} dibatalkan.` };
   }

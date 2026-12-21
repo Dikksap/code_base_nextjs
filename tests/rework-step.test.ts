@@ -138,3 +138,35 @@ describe("membatalkan langkah", () => {
     expect(ledger(eng.S, PO)).toMatchObject({ errors: [], scrap: 0 });
   });
 });
+
+describe("membatalkan langkah: perpindahan manual", () => {
+  /** Kartu tolakan Topcoat yang sudah keluar, lalu operator mencatat sendiri perpindahannya ke QC 1. */
+  const moved = () => {
+    const eng = atQc1();
+    // Batalkan perpindahan bawaan helper agar Topcoat bisa dicatat ulang dengan rework.
+    expect(eng.cancel("mov", eng.S.mov.at(-1)!.id, "ulang").errors).toEqual([]);
+    expect(eng.cancel("prod", eng.S.prod.at(-1)!.id, "ulang").errors).toEqual([]);
+    const topcoat = eng.submitProduction({ ...base, processId: "P04", operatorId: op("P04"), qtyInput: 10, qtyOk: 7, qtyRework: 3, qtyScrap: 0, reworkLines: [{ ...reason, qty: 3, causeProc: "P04" }] });
+    expect(topcoat.errors).toEqual([]);
+    const step = runner(eng)("P04", { qtyOk: 3 });
+    const exit = eng.S.prod.at(-1)!;
+    const move = eng.submitMovement({ ...base, fromProcess: "P04", toProcess: "P05", type: "NORMAL", qty: 2, refId: exit.id, operatorId: op("P04") });
+    expect([step.ok, move.ok]).toEqual([true, true]);
+    return { eng, step: step.id!, exit, move: move.id! };
+  };
+  const status = (eng: MesEngine, id: string) => eng.S.mov.find((m) => m.id === id)!.status;
+
+  it("menolak membatalkan langkah selama perpindahan manual masih memakai baris keluarnya", () => {
+    const { eng, step, move } = moved();
+    expect(eng.cancel("rwstep", step, "salah").ok).toBe(false);
+    expect(status(eng, move)).toBe("AKTIF");
+  });
+
+  it("perpindahan manual bisa dibatalkan sendiri, lalu langkahnya, dengan audit tiap baris", () => {
+    const { eng, step, exit, move } = moved();
+    expect(eng.cancel("mov", move, "salah jumlah").errors).toEqual([]);
+    expect(eng.cancel("rwstep", step, "salah").errors).toEqual([]);
+    expect(eng.audit.filter((a) => a.action === "CANCEL").map((a) => a.record)).toEqual(expect.arrayContaining([move, step, exit.id]));
+    expect(ledger(eng.S, PO)).toMatchObject({ errors: [], diff: 0 });
+  });
+});
