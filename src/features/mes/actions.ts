@@ -17,6 +17,7 @@ import {
   productionInputSchema,
   qcInputSchema,
   reasonInputSchema,
+  reworkStepInputSchema,
   shipmentInputSchema,
   type MesActionResult,
 } from "./schema";
@@ -26,6 +27,7 @@ import {
   cancelTx,
   submitMovementTx,
   submitPenangananTx,
+  submitReworkStepTx,
   submitStageTx,
   submitProductionTx,
   submitQcTx,
@@ -112,6 +114,18 @@ export async function submitPenangananAction(input: unknown): Promise<MesActionR
   if (!parsed.success) return fail(firstZodErrors(parsed.error));
   try {
     return done(await submitPenangananTx(parsed.data, user.email));
+  } catch (e) {
+    return dbError(e);
+  }
+}
+
+export async function submitReworkStepAction(input: unknown): Promise<MesActionResult> {
+  const user = await requireUser();
+  if (!user) return fail([SESSION_MSG]);
+  const parsed = reworkStepInputSchema.safeParse(input);
+  if (!parsed.success) return fail(firstZodErrors(parsed.error));
+  try {
+    return done(await submitReworkStepTx(parsed.data, user.email));
   } catch (e) {
     return dbError(e);
   }

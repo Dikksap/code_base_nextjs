@@ -7,6 +7,7 @@ import type { Prisma } from "@/generated/prisma/client";
  */
 export const RESET_TABLES = [
   ["handlingHistory", "Riwayat penanganan"],
+  ["reworkStep", "Langkah rework"],
   ["reworkScrapLog", "Log rework & scrap"],
   ["shipment", "Pengiriman"],
   ["finishedGood", "Finished Goods"],

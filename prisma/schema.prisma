@@ -147,6 +147,8 @@ model ProductionEntry {
   qtyScrap   Int          @map("qty_scrap")
   note       String       @default("")
   status     RecordStatus @default(AKTIF)
+  /// Terisi pada baris keluar rework.
+  cardStepId String       @default("") @map("card_step_id")
 
   @@index([poId, processId])
   @@index([at])
@@ -190,6 +192,7 @@ model QcEntry {
   operatorId String            @map("operator_id")
   note       String            @default("")
   status     RecordStatus      @default(AKTIF)
+  cardStepId String            @default("") @map("card_step_id")
 
   @@index([poId, stage])
   @@map("qc_entry")
@@ -263,10 +266,39 @@ model ReworkScrapLog {
   operatorId String            @map("operator_id")
   status     RecordStatus      @default(AKTIF)
   history    HandlingHistory[]
+  /// Terisi = baris rework ini adalah kartu rework.
+  causeProc  String            @default("") @map("cause_proc")
+  targetProc String            @default("") @map("target_proc")
+  steps      ReworkStep[]
 
   @@index([kind, status])
   @@index([refId])
   @@map("rework_scrap_log")
+}
+
+/// Satu kali pengerjaan kartu rework di satu divisi.
+model ReworkStep {
+  id          String         @id // RWS-000001
+  at          DateTime
+  cardId      String         @map("card_id")
+  card        ReworkScrapLog @relation(fields: [cardId], references: [id])
+  proc        String
+  round       Int
+  operatorId  String         @map("operator_id")
+  productId   String         @default("") @map("product_id")
+  qtyOk       Int            @map("qty_ok")
+  qtyRework   Int            @map("qty_rework")
+  qtyScrap    Int            @map("qty_scrap")
+  qtySendBack Int            @map("qty_send_back")
+  targetProc  String         @default("") @map("target_proc")
+  causeProc   String         @default("") @map("cause_proc")
+  reason      String         @default("")
+  handling    String         @default("")
+  note        String         @default("")
+  status      RecordStatus   @default(AKTIF)
+
+  @@index([cardId])
+  @@map("rework_step")
 }
 
 model HandlingHistory {

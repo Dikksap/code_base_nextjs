@@ -1,7 +1,7 @@
 import "server-only";
 
 import { ID_PREFIX } from "@/domain/config";
-import { MesEngine, type Result } from "@/domain/engine";
+import { MesEngine, type Result, type ReworkStepInput } from "@/domain/engine";
 import { cloneSnap } from "@/domain/ledger";
 import type { PenangananInput } from "@/domain/rs";
 import type {
@@ -78,7 +78,7 @@ export interface QcFormInput {
   items: (Pick<QcInput, "poId" | "batchId" | "productId" | "refId"> & { qtyCheck: number; reworkLines: ReasonLine[]; scrapLines: ReasonLine[] })[];
 }
 export type PenangananFormInput = PenangananInput & { tanggal?: string };
-export type CancelKind = "prod" | "mov" | "qc" | "ship" | "rsh";
+export type CancelKind = "prod" | "mov" | "qc" | "ship" | "rsh" | "rwstep";
 
 export const submitProductionTx = (input: ProductionFormInput, actor: string) =>
   runEngineTx((eng) => eng.submitProduction(input), actor);
@@ -102,6 +102,9 @@ export const submitQcTx = ({ items, ...session }: QcFormInput, actor: string) =>
     }
     return { ok: true, id: ids[0], errors: [], message: `QC tersimpan untuk ${items.length} barang: ${ids.join(", ")}` };
   }, actor);
+
+export const submitReworkStepTx = (input: ReworkStepInput, actor: string) =>
+  runEngineTx((eng) => eng.submitReworkStep(input), actor);
 
 export const submitPenangananTx = (input: PenangananFormInput, actor: string) =>
   runEngineTx((eng) => eng.submitPenanganan(input), actor);

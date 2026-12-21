@@ -33,6 +33,10 @@ const reasons = {
   scrapHandling: optStr,
 };
 
+/** Rework dari form wajib menyebut divisi penyebab, supaya menjadi kartu. */
+const cause = { reworkCause: optStr, reworkTarget: optStr };
+const needsCause = { message: "Divisi penyebab wajib dipilih/diisi.", path: ["reworkCause"] };
+
 export const productionInputSchema = z.object({
   poId: idStr("PO"),
   batchId: idStr("Batch"),
@@ -46,7 +50,8 @@ export const productionInputSchema = z.object({
   note: optStr,
   tanggal,
   ...reasons,
-});
+  ...cause,
+}).refine((d) => !(d.qtyRework > 0) || !!d.reworkCause, needsCause);
 
 export const movementInputSchema = z.object({
   poId: idStr("PO"),
@@ -68,6 +73,8 @@ const reasonLine = z.object({
   qty: qtyPos("Jumlah per alasan"),
 });
 
+const reworkLine = reasonLine.extend({ causeProc: idStr("Divisi penyebab"), targetProc: optStr });
+
 export const qcInputSchema = z.object({
   stage: z.enum(["QC 1", "QC 2"], { error: 'QC_Stage harus "QC 1" atau "QC 2".' }),
   operatorId: idStr("Operator"),
@@ -80,7 +87,7 @@ export const qcInputSchema = z.object({
       productId: idStr("Produk"),
       refId: idStr("Referensi"),
       qtyCheck: qtyPos("Qty_Check"),
-      reworkLines: z.array(reasonLine),
+      reworkLines: z.array(reworkLine),
       scrapLines: z.array(reasonLine),
     }))
     .min(1, "Centang minimal satu barang.")
@@ -119,10 +126,31 @@ export const stageInputSchema = z.object({
   scrapReason: optStr,
   scrapHandling: optStr,
   tanggal,
+  ...cause,
+}).refine((d) => !(d.rework > 0) || !!d.reworkCause, needsCause);
+
+export const reworkStepInputSchema = z.object({
+  cardId: idStr("Kartu rework"),
+  proc: z.enum(["P01", "P02", "P03", "P04", "P05", "P06", "P07"]),
+  round: qtyPos("Putaran"),
+  operatorId: idStr("Operator"),
+  qtyOk: qtyNonNeg("Selesai"),
+  qtyRework: qtyNonNeg("Rework"),
+  qtyScrap: qtyNonNeg("Scrap"),
+  qtySendBack: qtyNonNeg("Kirim mundur"),
+  targetProc: optStr,
+  causeProc: optStr,
+  reason: optStr,
+  handling: optStr,
+  scrapReason: optStr,
+  scrapHandling: optStr,
+  size: optStr,
+  note: optStr,
+  tanggal,
 });
 
 export const cancelInputSchema = z.object({
-  kind: z.enum(["prod", "mov", "qc", "ship", "rsh"]),
+  kind: z.enum(["prod", "mov", "qc", "ship", "rsh", "rwstep"]),
   recordId: idStr("Transaksi"),
   reason: idStr("Alasan pembatalan"),
 });
