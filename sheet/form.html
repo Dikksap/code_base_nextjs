@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html><head><base target="_top">
+<style>
+ body{font-family:Arial,sans-serif;font-size:13px;margin:12px;color:#222}
+ label{display:block;margin-top:9px;font-weight:bold;color:#1F3864}
+ select,input,textarea{width:100%;box-sizing:border-box;padding:6px;border:1px solid #bbb;border-radius:3px;font-size:13px}
+ .row{display:flex;gap:8px}.row>div{flex:1}
+ button{margin-top:14px;padding:9px 16px;background:#1F3864;color:#fff;border:0;border-radius:3px;font-size:13px;cursor:pointer}
+ button[disabled]{background:#999}
+ #msg{margin-top:12px;white-space:pre-wrap;padding:8px;border-radius:3px;display:none}
+ .hint{font-size:12px;color:#666;margin-top:4px}.ok{background:#E2F0D9;color:#375623}.err{background:#FBE5D6;color:#9C0006}
+ #bal{margin-top:6px;font-size:12px;color:#555}
+ h3{margin:0 0 6px 0;color:#1F3864}
+</style></head>
+<body>
+<h3 id="title"></h3>
+<div id="form">Memuat data...</div>
+<div id="msg"></div>
+<script>
+var KIND = '<?= kind ?>', PROC = '<?= proc ?>';
+var OPT = null, CAND = [], RS = null;
+function el(id){return document.getElementById(id);}
+function opts(list,vf,lf,blank){var h=blank?'<option value="">-- pilih --</option>':'';list.forEach(function(x){h+='<option value="'+vf(x)+'">'+lf(x)+'</option>';});return h;}
+function isoToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function tglField(){return '<label>Tanggal pencatatan</label><input type="date" id="tgl" value="'+isoToday()+'"><div class="hint">Otomatis hari ini. Ubah untuk mensimulasikan hari lain (jam mengikuti jam sekarang).</div>';}
+function sel(id,list){return '<select id="'+id+'">'+opts(list,function(x){return x;},function(x){return x;},true)+'</select>';}
+function rsBlock(rs){RS=rs;return '<div id="rsRw" style="display:none;border:1px solid #f0c36d;background:#fff8e5;border-radius:3px;padding:6px;margin-top:8px"><b>Rework: alasan dan cara penanganan</b><label>Alasan rework</label>'+sel('arw',rs.Rework_Alasan)+'<label>Cara penanganan</label>'+sel('prw',rs.Rework_Penanganan)+'</div>'
+ +'<div id="rsRj" style="display:none;border:1px solid #e8a0a0;background:#fdeeee;border-radius:3px;padding:6px;margin-top:8px"><b>Scrap: alasan dan rencana penanganan</b><label>Alasan scrap</label>'+sel('arj',rs.Scrap_Alasan)+'<label>Rencana penanganan</label>'+sel('prj',rs.Scrap_Penanganan)+'</div>';}
+function updRs(){var a=el('rew'),b=el('rej');if(el('rsRw'))el('rsRw').style.display=(a&&parseInt(a.value||'0',10)>0)?'block':'none';if(el('rsRj'))el('rsRj').style.display=(b&&parseInt(b.value||'0',10)>0)?'block':'none';}
+function rsData(){return {AlasanRework:el('arw')?el('arw').value:'',PenangananRework:el('prw')?el('prw').value:'',AlasanScrap:el('arj')?el('arj').value:'',PenangananScrap:el('prj')?el('prj').value:''};}
+function numField(id,label){return '<div><label>'+label+'</label><input type="number" min="0" step="1" id="'+id+'" value="0" oninput="upd()"></div>';}
+
+if(KIND==='STAGE'){OPT={};build();}else if(KIND==='PENANGANAN'){OPT={};build();}else if(KIND==='DOWNTIME')google.script.run.withSuccessHandler(function(o){OPT=o;build();}).withFailureHandler(showErr).getDowntimeOptions();else google.script.run.withSuccessHandler(function(o){OPT=o;build();}).withFailureHandler(showErr).getFormOptions(KIND);
+
+function build(){
+  if(KIND==='STAGE'){
+    el('form').innerHTML='Memuat...';
+    google.script.run.withSuccessHandler(function(o){
+      CAND=o; el('title').textContent=o.title;
+      var h=tglField()+'<label>Operator</label><select id="op">'+opts(o.operators,function(x){return x.id;},function(x){return x.name;},o.operators.length!==1)+'</select>';
+      if(o.pickLabel){
+        h+='<label>'+o.pickLabel+'</label><select id="pk">'+opts(o.choices,function(x){return x.value;},function(x){return x.label;},true)+'</select>';
+        if(!o.choices.length)h+='<div class="err">Belum ada PO aktif yang cocok. Buat Production Order dulu.</div>';
+        if(o.tanpaMapping&&o.tanpaMapping.length)h+='<div class="err">Warna ini belum ada di sheet MASTER_WARNA: '+o.tanpaMapping.join(', ')+'</div>';
+      } else {h+='<div id="bal">'+o.info+'</div>';}
+      if(o.size)h+='<label>Ukuran</label><select id="uk"></select>';
+      h+='<label>Jumlah dikerjakan (pcs)</label><input type="number" min="1" step="1" id="jm" value="1">';
+      if(o.defects){h+=o.rework?'<div class="row">'+numField('rew','Rework (dikerjakan ulang)')+numField('rej','Scrap (dibuang)')+'</div>':'<div class="row">'+numField('rej','Scrap (unit dibuang)')+'</div>';h+=rsBlock(o.rs);}
+      h+='<label>Keterangan</label><textarea id="ket" rows="2"></textarea><button id="btn" onclick="send()">Simpan</button>';
+      el('form').innerHTML=h;
+      if(o.size){var pk=el('pk');var fill=function(){var v=pk.value,sz=(o.sizes&&o.sizes[v])||[];el('uk').innerHTML=opts(sz,function(x){return x;},function(x){return x;},sz.length!==1);};pk.onchange=fill;fill();}
+    }).withFailureHandler(showErr).getStageOptions(PROC);
+    return;
+  }
+  if(KIND==='PENANGANAN'){
+    el('title').textContent='Penanganan Rework / Scrap';
+    el('form').innerHTML='Memuat...';
+    google.script.run.withSuccessHandler(function(o){
+      CAND=o.items;RS=o.rs;
+      el('form').innerHTML=tglField()+'<div class="hint">Daftar scrap yang belum selesai ditangani. Rework selesai otomatis saat unitnya dikembalikan ke QC 1 lewat Input Perpindahan.</div>'
+       +'<label>Pilih scrap yang sudah ditangani</label><select id="cand" onchange="onPng()">'+(CAND.length?opts(CAND,function(x){return CAND.indexOf(x);},function(x){return x.label;},true):'<option value="">(tidak ada scrap yang menunggu penanganan)</option>')+'</select>'
+       +'<label>Jumlah unit yang sudah ditangani</label><input type="number" min="1" step="1" id="qty" value="1">'
+       +'<label>Hasil penanganan</label>'+sel('hasil',RS.Scrap_Penanganan)
+       +'<label>Keterangan</label><textarea id="ket" rows="2"></textarea><button id="btn" onclick="send()">Simpan</button>';
+    }).withFailureHandler(showErr).getPenangananData();
+    return;
+  }
+  if(KIND==='DOWNTIME'){
+    el('title').textContent='Input Downtime';
+    el('form').innerHTML=tglField()+'<label>Tahap yang berhenti</label><select id="dp">'+opts(OPT.procs,function(x){return x.id;},function(x){return x.name;},true)+'</select>'
+     +'<label>Nama mesin / stasiun (boleh kosong)</label><input type="text" id="dm" placeholder="mis. Spray Booth 1">'
+     +'<div class="row"><div><label>Jam mulai</label><input type="time" id="dj1" oninput="dtDur()"></div><div><label>Jam selesai</label><input type="time" id="dj2" oninput="dtDur()"></div></div><div class="hint" id="ddur">Durasi: -</div>'
+     +'<label>Penyebab</label><select id="dc">'+opts(OPT.causes,function(x){return x;},function(x){return x;},true)+'</select>'
+     +'<label>Keterangan</label><textarea id="ket" rows="2"></textarea><button id="btn" onclick="send()">Simpan</button>';
+    return;
+  }
+  if(KIND==='PO'){
+    el('title').textContent='Buat Production Order';
+    var today=new Date();var iso=function(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);};
+    var names=[];OPT.produk.forEach(function(p){if(names.indexOf(p.nama)<0)names.push(p.nama);});
+    el('form').innerHTML='<label>Produk</label><select id="pn" onchange="onPn()">'+opts(names,function(x){return x;},function(x){return x;},true)+'</select>'
+     +'<div class="row"><div><label>Varian</label><select id="pv" onchange="onPv()"></select></div><div><label>Warna akhir</label><select id="pw"></select></div></div><div class="hint">Ukuran tidak dipilih di sini. Ukuran dicatat saat Assembly.</div>'
+     +'<div class="row"><div><label>Batch</label><input type="text" id="bt"></div><div><label>Target (unit)</label><input type="number" min="1" step="1" id="tg" value="1"></div></div>'
+     +'<div class="row"><div><label>Tanggal mulai</label><input type="date" id="tm" value="'+iso(today)+'"></div><div><label>Deadline</label><input type="date" id="dl"></div></div>'
+     +'<label>Prioritas dari atasan (opsional)</label><select id="pr"><option value="">Tidak ada (diurutkan yang paling cepat selesai)</option><option value="1">Prioritas 1 - dikerjakan paling dulu</option><option value="2">Prioritas 2</option><option value="3">Prioritas 3</option><option value="4">Prioritas 4</option><option value="5">Prioritas 5</option></select>'
+     +'<label>Status</label><select id="st"><option value="Released">Langsung bisa diproduksi</option><option value="Draft">Simpan sebagai draft dulu</option></select>'
+     +'<label>Keterangan</label><textarea id="ket" rows="2"></textarea><button id="btn" onclick="send()">Simpan</button>';
+    return;
+  }
+  if(KIND==='PENGIRIMAN'){
+    el('title').textContent='Input Pengiriman';
+    el('form').innerHTML=tglField()+'<label>Tujuan / pelanggan</label><input type="text" id="tuj">'
+     +'<label>No. surat jalan / dokumen (opsional)</label><input type="text" id="dok">'
+     +'<label>Produk yang dikirim (bisa lebih dari satu)</label><div id="lines"></div>'
+     +'<button type="button" id="add" onclick="addLine()" style="background:#548235">+ Tambah produk</button>'
+     +'<label>Keterangan</label><textarea id="ket" rows="2"></textarea><button id="btn" onclick="send()">Simpan semua</button>';
+    loadShip(); return;
+  }
+  var h=tglField()+(KIND==='QC'||KIND==='PERPINDAHAN'?'':'<label>Pesanan produksi (PO)</label><select id="po" onchange="onPO()">'+opts(OPT.pos,function(p){return p.id;},function(p){return p.label;},true)+'</select>');
+  if(KIND==='PRODUKSI'){
+    el('title').textContent='Input Produksi';
+    h+='<label>Tahapan</label><select id="proc" onchange="onProc()">'+opts(OPT.prodProcs,function(p){return p.id;},function(p){return p.name;},true)+'</select>';
+    h+='<label>Operator</label><select id="op"></select>';
+    h+='<div class="row">'+numField('in','Jumlah dikerjakan (Input)')+'<div><label>Hasil OK (otomatis)</label><input type="number" id="ok" value="0" readonly style="background:#eee"></div></div><div class="row">'+numField('rew','Rework')+numField('rej','Scrap')+'</div>'+rsBlock(OPT.rs);
+    h+='<div id="bal"></div>';
+  } else if(KIND==='PERPINDAHAN'){
+    el('title').textContent='Input Perpindahan';
+    h+='<div id="qinfo" class="hint">Memuat daftar yang perlu dipindahkan...</div><label>Pilih perpindahan yang akan dicatat</label><select id="cand" onchange="onCand()"></select>';
+    h+='<label>Jumlah unit dipindah</label><input type="number" min="1" step="1" id="qty" value="1">';
+    h+='<label>Operator</label><select id="op">'+opts(OPT.operators,function(o){return o.id;},function(o){return o.name;},true)+'</select>';
+  } else {
+    el('title').textContent='Input QC';
+    h+='<div id="qinfo" class="hint">Memuat daftar barang yang menunggu QC...</div><label>Pilih barang yang akan diperiksa</label><select id="cand" onchange="onCand()"></select>';
+    h+='<div class="row">'+numField('chk','Jumlah diperiksa')+'<div><label>Lolos / Pass (otomatis)</label><input type="number" id="pas" value="0" readonly style="background:#eee"></div></div><div class="row">'+numField('rew','Rework')+numField('rej','Scrap')+'</div>'+rsBlock(OPT.rs);
+    h+='<div id="bal"></div><label>Operator QC</label><select id="op"></select>';
+  }
+  h+='<label>Keterangan</label><textarea id="ket" rows="2"></textarea><button id="btn" onclick="send()">Simpan</button>';
+  el('form').innerHTML=h;
+  if(KIND==='QC'||KIND==='PERPINDAHAN')loadQueue();
+}
+function dtDur(){var a=el('dj1').value,b=el('dj2').value;if(!a||!b){el('ddur').textContent='Durasi: -';return;}var m=function(t){var p=t.split(':');return (+p[0])*60+(+p[1]);};var d=((m(b)-m(a))%1440+1440)%1440;el('ddur').textContent='Durasi: '+d+' menit'+(m(b)<m(a)?' (melewati tengah malam)':'');}
+function loadQueue(){
+  var mv=KIND==='PERPINDAHAN';
+  google.script.run.withSuccessHandler(function(c){CAND=c;
+    el('cand').innerHTML=c.length?opts(c,function(x){return CAND.indexOf(x);},function(x){return x.label;},true):'<option value="">'+(mv?'(tidak ada yang perlu dipindahkan)':'(tidak ada barang yang menunggu QC)')+'</option>';
+    if(mv){
+      var t={REPAIR:0,REWORK:0,RETURN:0,NORMAL:0};c.forEach(function(x){t[x.type]+=x.qty;});
+      el('qinfo').textContent='Perlu dipindahkan: ke Rework '+t.REWORK+' | kembali ke QC 1 '+t.RETURN+' | lanjut proses '+t.NORMAL+' unit'+(c.length?'':'. Semua sudah dipindahkan.');
+    } else {
+      var q1=c.filter(function(x){return x.stage==='QC 1';}).reduce(function(s,x){return s+x.qty;},0),q2=c.filter(function(x){return x.stage==='QC 2';}).reduce(function(s,x){return s+x.qty;},0);
+      el('qinfo').textContent='Menunggu QC 1: '+q1+' unit | Menunggu QC 2: '+q2+' unit'+(c.length?'':'. Pindahkan hasil Topcoat ke QC 1 lewat Input Perpindahan, atau selesaikan Assembly (untuk QC 2) dulu.');
+    }
+  }).withFailureHandler(showErr)[mv?'getMovementQueue':'getQcQueue']();
+}
+function onPng(){var i=el('cand').value;if(i==='')return;var c=CAND[parseInt(i,10)];el('qty').value=c.qty;var h=el('hasil'),k;for(k=0;k<h.options.length;k++)if(h.options[k].value===c.cara){h.selectedIndex=k;break;}}
+function candOpts(){return CAND.length?opts(CAND,function(x){return CAND.indexOf(x);},function(x){return x.label;},true):'<option value="">(tidak ada stok yang tersedia)</option>';}
+function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i;});}
+function fil(o){return OPT.produk.filter(function(p){return Object.keys(o).every(function(k){return p[k]===o[k];});});}
+function fill(id,list){var s=el(id);s.innerHTML=opts(list,function(x){return x;},function(x){return x;},list.length!==1);}
+function onPn(){fill('pv',uniq(fil({nama:el('pn').value}).map(function(p){return p.varian;})));onPv();}
+function onPv(){fill('pw',uniq(fil({nama:el('pn').value,varian:el('pv').value}).map(function(p){return p.warna;})));}
+function loadShip(){el('lines').innerHTML='Memuat...';google.script.run.withSuccessHandler(function(c){CAND=c;el('lines').innerHTML='';addLine();}).withFailureHandler(showErr).getShipmentOptions();}
+function addLine(){var d=document.createElement('div');d.className='ln';d.style.cssText='border:1px solid #ddd;border-radius:3px;padding:6px;margin-top:6px;background:#fafafa';
+  d.innerHTML='<select onchange="onLine(this)">'+candOpts()+'</select><div class="row" style="margin-top:4px"><div><input type="number" min="1" step="1" value="1" class="lq"></div><div style="flex:0 0 80px"><button type="button" onclick="this.closest(\'.ln\').remove()" style="margin:0;width:100%;background:#9C0006">Hapus</button></div></div>';
+  el('lines').appendChild(d);}
+function onLine(s){if(s.value==='')return;var c=CAND[parseInt(s.value,10)];s.parentNode.querySelector('.lq').value=c.qty;}
+function selPO(){var id=el('po').value;return OPT.pos.filter(function(p){return p.id===id;})[0];}
+function onPO(){
+  var p=selPO(); if(!p) return;
+  if(KIND!=='PRODUKSI'){
+    el('cand').innerHTML='<option>Memuat...</option>';
+    var fn=KIND==='PERPINDAHAN'?'getMovementOptions':'getQcOptions';
+    google.script.run.withSuccessHandler(function(c){CAND=c;el('cand').innerHTML=opts(c,function(x){return CAND.indexOf(x);},function(x){return x.label;},true);if(!c.length)el('cand').innerHTML='<option value="">(tidak ada yang tersedia)</option>';}).withFailureHandler(showErr)[fn](p.id);
+  }
+}
+function onProc(){var pr=el('proc').value;var l=OPT.operators.filter(function(o){return o.proc===pr;});el('op').innerHTML=opts(l,function(o){return o.id;},function(o){return o.name;},l.length!==1);}
+function onCand(){
+  var i=el('cand').value; if(i==='')return; var c=CAND[parseInt(i,10)];
+  if(KIND==='PERPINDAHAN'||KIND==='PENGIRIMAN'){el('qty').value=c.qty;}
+  else{var l=OPT.operators.filter(function(o){return o.proc===(c.stage==='QC 1'?'P05':'P07');});el('op').innerHTML=opts(l,function(o){return o.id;},function(o){return o.name;},false);el('chk').value=c.qty;el('rew').value=0;el('rej').value=0;upd();}
+}
+function v(id){return parseInt(el(id).value||'0',10);}
+function upd(){
+  updRs();
+  if(!el('bal'))return;
+  if(KIND==='PRODUKSI'){var ok=v('in')-v('rew')-v('rej');el('ok').value=ok;el('bal').textContent=ok<0?'Rework+Scrap melebihi jumlah dikerjakan.':'Hasil OK '+ok+' dari '+v('in')+' unit.';}
+  else{var ps=v('chk')-v('rew')-v('rej');el('pas').value=ps;el('bal').textContent=ps<0?'Rework+Scrap melebihi jumlah diperiksa.':'Lolos '+ps+' dari '+v('chk')+' unit.';}
+}
+function show(t,cls){var m=el('msg');m.className=cls;m.style.display='block';m.textContent=t;}
+function showErr(e){show('Kesalahan: '+(e.message||e),'err');}
+function send(){
+  if(KIND==='STAGE'){
+    var sd={Tanggal:el('tgl').value,Proc:PROC,Operator_ID:el('op').value,Qty:el('jm').value,Keterangan:el('ket').value,Pilih:el('pk')?el('pk').value:'',Ukuran:el('uk')?el('uk').value:'',Rework:el('rew')?el('rew').value:0,Reject:el('rej')?el('rej').value:0};var rsd=rsData();for(var k in rsd)sd[k]=rsd[k];
+    el('btn').disabled=true;
+    google.script.run.withSuccessHandler(function(r){el('btn').disabled=false;show(r.message,r.ok?'ok':'err');if(r.ok){el('jm').value=1;el('ket').value='';['rew','rej'].forEach(function(i){if(el(i))el(i).value=0;});updRs();}}).withFailureHandler(function(e){el('btn').disabled=false;showErr(e);}).submitStage(sd);
+    return;
+  }
+  if(KIND==='DOWNTIME'){
+    el('btn').disabled=true;
+    google.script.run.withSuccessHandler(function(r){el('btn').disabled=false;show(r.message,r.ok?'ok':'err');if(r.ok){el('dj1').value='';el('dj2').value='';el('ket').value='';dtDur();}}).withFailureHandler(function(e){el('btn').disabled=false;showErr(e);})
+      .submitDowntime({Tanggal:el('tgl').value,Process_ID:el('dp').value,Nama_Mesin:el('dm').value,Jam_Mulai:el('dj1').value,Jam_Selesai:el('dj2').value,Penyebab:el('dc').value,Keterangan:el('ket').value});
+    return;
+  }
+  if(KIND==='PENANGANAN'){
+    var pc=CAND[parseInt(el('cand').value,10)];if(!pc){show('Pilih scrap yang sudah ditangani.','err');return;}
+    el('btn').disabled=true;
+    google.script.run.withSuccessHandler(function(r){el('btn').disabled=false;show(r.message,r.ok?'ok':'err');if(r.ok){el('ket').value='';build();}}).withFailureHandler(function(e){el('btn').disabled=false;showErr(e);})
+      .submitPenanganan({Tanggal:el('tgl').value,RS_ID:pc.id,Qty:el('qty').value,Hasil:el('hasil').value,Catatan:el('ket').value});
+    return;
+  }
+  if(KIND==='PO'){
+    var m=fil({nama:el('pn').value,varian:el('pv').value,warna:el('pw').value})[0];
+    if(!m){show('Pilih produk, varian, dan warna sampai lengkap.','err');return;}
+    el('btn').disabled=true;
+    google.script.run.withSuccessHandler(function(r){el('btn').disabled=false;show(r.message,r.ok?'ok':'err');if(r.ok){el('bt').value='';el('ket').value='';}}).withFailureHandler(function(e){el('btn').disabled=false;showErr(e);})
+      .submitPO({Product_ID:m.id,Nama_Produk:m.nama,Varian:m.varian,Warna:m.warna,Batch_ID:el('bt').value,Target_Produksi:el('tg').value,Tanggal_Mulai:el('tm').value,Deadline:el('dl').value,Status_PO:el('st').value,Prioritas:el('pr').value,Keterangan:el('ket').value});
+    return;
+  }
+  if(KIND==='PENGIRIMAN'){
+    var items=[],bad=false;
+    Array.prototype.forEach.call(document.querySelectorAll('#lines .ln'),function(n){var sv=n.querySelector('select').value;if(sv===''){bad=true;return;}items.push({FG_ID:CAND[parseInt(sv,10)].id,Qty_Kirim:n.querySelector('.lq').value});});
+    if(bad||!items.length){show('Pilih produk di setiap baris, atau hapus baris yang kosong.','err');return;}
+    el('btn').disabled=true;
+    google.script.run.withSuccessHandler(function(r){el('btn').disabled=false;show(r.message,r.ok?'ok':'err');if(r.ok){el('tuj').value='';el('dok').value='';el('ket').value='';loadShip();}}).withFailureHandler(function(e){el('btn').disabled=false;showErr(e);})
+      .submitShipmentBatch({Tanggal:el('tgl').value,Tujuan:el('tuj').value,Dokumen_Ref:el('dok').value,Keterangan:el('ket').value,Items:items});
+    return;
+  }
+  var p;
+  if(KIND==='QC'||KIND==='PERPINDAHAN'){var qc0=CAND[parseInt(el('cand').value,10)];if(!qc0){show(KIND==='QC'?'Pilih barang yang akan diperiksa.':'Pilih perpindahan.','err');return;}p={id:qc0.po,batch:qc0.batch,product:qc0.product};}
+  else{p=selPO(); if(!p){show('Pilih Production Order.','err');return;}}
+  var d={Tanggal:el('tgl').value,PO_ID:p.id,Batch_ID:p.batch,Product_ID:p.product,Operator_ID:el('op').value,Keterangan:el('ket').value}, fn;
+  if(KIND==='PRODUKSI'){d.Process_ID=el('proc').value;d.Qty_Input=el('in').value;d.Qty_OK=el('ok').value;d.Qty_Repair=0;d.Qty_Rework=el('rew').value;d.Qty_Reject=el('rej').value;fn='submitProduction';}
+  else if(KIND==='PERPINDAHAN'){var c=CAND[parseInt(el('cand').value,10)];if(!c){show('Pilih perpindahan.','err');return;}d.From_Process=c.from;d.To_Process=c.to;d.Movement_Type=c.type;d.Reference_Transaction_ID=c.ref;d.Qty=el('qty').value;fn='submitMovement';}
+  else{var c=CAND[parseInt(el('cand').value,10)];if(!c){show('Pilih hasil yang diperiksa.','err');return;}d.QC_Stage=c.stage;d.Reference_Transaction_ID=c.ref;d.Qty_Check=el('chk').value;d.Qty_Pass=el('pas').value;d.Qty_Repair=0;d.Qty_Rework=el('rew').value;d.Qty_Reject=el('rej').value;fn='submitQC';}
+  var rsd2=rsData();if(KIND!=='PERPINDAHAN')for(var k2 in rsd2)d[k2]=rsd2[k2];
+  el('btn').disabled=true;
+  google.script.run.withSuccessHandler(function(r){el('btn').disabled=false;show(r.message,r.ok?'ok':'err');if(r.ok){['in','rew','rej','chk'].forEach(function(i){if(el(i))el(i).value=0;});el('ket').value='';upd();if(KIND==='QC'||KIND==='PERPINDAHAN')loadQueue();else if(KIND!=='PRODUKSI')onPO();}}).withFailureHandler(function(e){el('btn').disabled=false;showErr(e);})[fn](d);
+}
+</script></body></html>

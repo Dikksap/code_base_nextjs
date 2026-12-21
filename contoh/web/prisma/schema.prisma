@@ -1,0 +1,294 @@
+// Skema MES helm. Tabel mengikuti sheet Google Sheets; kode (TRX-000001 dst.) tetap menjadi kunci
+// agar data lama bisa diimpor apa adanya. Waktu disimpan UTC, ditampilkan Asia/Jakarta.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RecordStatus {
+  AKTIF
+  VOID
+}
+
+enum PoStatus {
+  Draft
+  Released
+  InProgress @map("In Progress")
+  Completed
+  Cancelled
+}
+
+enum MovementType {
+  NORMAL
+  REWORK
+  RETURN
+}
+
+enum QcStage {
+  QC1 @map("QC 1")
+  QC2 @map("QC 2")
+}
+
+enum RsKind {
+  Rework
+  Scrap
+}
+
+enum ReasonKind {
+  REWORK_REASON
+  REWORK_HANDLING
+  SCRAP_REASON
+  SCRAP_HANDLING
+}
+
+enum Role {
+  ADMIN
+  PPIC
+  OPERATOR
+  VIEWER
+}
+
+model Product {
+  id        String   @id // PRD-001
+  name      String
+  variant   String
+  color     String
+  size      String
+  active    Boolean  @default(true)
+  pos       ProductionOrder[]
+  @@map("product")
+}
+
+model Process {
+  id     String  @id // P01..P10
+  name   String
+  kind   String
+  active Boolean @default(true)
+  operators Operator[]
+  @@map("process")
+}
+
+model Operator {
+  id        String  @id // OP-001
+  name      String
+  processId String  @map("process_id")
+  process   Process @relation(fields: [processId], references: [id])
+  active    Boolean @default(true)
+  @@map("operator")
+}
+
+/// MASTER_WARNA: pemetaan produk-varian-warna ke cat dasar dan kelompok decal.
+model Color {
+  id           Int    @id @default(autoincrement())
+  productName  String @map("product_name")
+  variant      String
+  color        String
+  baseCoat     String @map("base_coat")
+  decalGroup   String @map("decal_group")
+  @@unique([productName, variant, color])
+  @@map("color")
+}
+
+model ProductionOrder {
+  id        String   @id // PO-2612-004
+  batchId   String   @map("batch_id")
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id])
+  target    Int
+  status    PoStatus @default(Draft)
+  createdAt DateTime @default(now()) @map("created_at")
+  prod      ProductionEntry[]
+  movements Movement[]
+  qc        QcEntry[]
+  fg        FinishedGood[]
+  @@index([batchId])
+  @@map("production_order")
+}
+
+model ProductionEntry {
+  id         String       @id // TRX-000001
+  at         DateTime
+  poId       String       @map("po_id")
+  po         ProductionOrder @relation(fields: [poId], references: [id])
+  batchId    String       @map("batch_id")
+  productId  String       @map("product_id")
+  processId  String       @map("process_id")
+  operatorId String       @map("operator_id")
+  qtyInput   Int          @map("qty_input")
+  qtyOk      Int          @map("qty_ok")
+  qtyRework  Int          @map("qty_rework")
+  qtyScrap   Int          @map("qty_scrap")
+  note       String       @default("")
+  status     RecordStatus @default(AKTIF)
+  @@index([poId, processId])
+  @@index([at])
+  @@map("production_entry")
+}
+
+model Movement {
+  id          String       @id // MOV-000001
+  at          DateTime
+  poId        String       @map("po_id")
+  po          ProductionOrder @relation(fields: [poId], references: [id])
+  batchId     String       @map("batch_id")
+  productId   String       @map("product_id")
+  fromProcess String       @map("from_process")
+  toProcess   String       @map("to_process")
+  type        MovementType
+  qty         Int
+  refId       String       @map("ref_id")
+  operatorId  String       @map("operator_id")
+  note        String       @default("")
+  status      RecordStatus @default(AKTIF)
+  @@index([poId])
+  @@index([refId])
+  @@map("movement")
+}
+
+model QcEntry {
+  id         String       @id // QC-000001
+  at         DateTime
+  poId       String       @map("po_id")
+  po         ProductionOrder @relation(fields: [poId], references: [id])
+  batchId    String       @map("batch_id")
+  productId  String       @map("product_id")
+  stage      QcStage
+  refId      String       @map("ref_id")
+  qtyCheck   Int          @map("qty_check")
+  qtyPass    Int          @map("qty_pass")
+  qtyRework  Int          @map("qty_rework")
+  qtyScrap   Int          @map("qty_scrap")
+  operatorId String       @map("operator_id")
+  note       String       @default("")
+  status     RecordStatus @default(AKTIF)
+  @@index([poId, stage])
+  @@map("qc_entry")
+}
+
+model FinishedGood {
+  id        String       @id // FG-000001
+  at        DateTime
+  poId      String       @map("po_id")
+  po        ProductionOrder @relation(fields: [poId], references: [id])
+  batchId   String       @map("batch_id")
+  productId String       @map("product_id")
+  qtyFg     Int          @map("qty_fg")
+  refQcId   String       @unique @map("ref_qc_id") // satu FG per QC 2
+  label     String
+  note      String       @default("")
+  status    RecordStatus @default(AKTIF)
+  shipments Shipment[]
+  @@map("finished_good")
+}
+
+model Shipment {
+  id          String       @id // SHP-000001
+  at          DateTime
+  fgId        String       @map("fg_id")
+  fg          FinishedGood @relation(fields: [fgId], references: [id])
+  poId        String       @map("po_id")
+  productId   String       @map("product_id")
+  qty         Int
+  destination String
+  docRef      String       @default("") @map("doc_ref")
+  note        String       @default("")
+  status      RecordStatus @default(AKTIF)
+  @@map("shipment")
+}
+
+/// Stok bersama Buffing/Basecoat/Decal (belum atas nama PO) dan Topcoat yang terikat PO.
+model SharedStock {
+  id         String       @id // POOL-000001
+  at         DateTime
+  stage      String
+  key        String
+  baseCoat   String       @map("base_coat")
+  qtyInput   Int          @map("qty_input")
+  qtyOk      Int          @map("qty_ok")
+  qtyScrap   Int          @map("qty_scrap")
+  operatorId String       @map("operator_id")
+  note       String       @default("")
+  status     RecordStatus @default(AKTIF)
+  @@index([stage, key])
+  @@map("shared_stock")
+}
+
+model ReworkScrapLog {
+  id         String       @id // RS-000001
+  at         DateTime
+  kind       RsKind
+  stage      String
+  poId       String       @map("po_id")
+  batchId    String       @map("batch_id")
+  productId  String       @map("product_id")
+  label      String
+  refId      String       @map("ref_id")
+  qty        Int
+  reason     String
+  handling   String
+  note       String       @default("")
+  operatorId String       @map("operator_id")
+  status     RecordStatus @default(AKTIF)
+  history    HandlingHistory[]
+  @@index([kind, status])
+  @@index([refId])
+  @@map("rework_scrap_log")
+}
+
+model HandlingHistory {
+  id            String         @id // PNG-000001
+  at            DateTime
+  rsId          String         @map("rs_id")
+  rs            ReworkScrapLog @relation(fields: [rsId], references: [id])
+  qtyDone       Int            @map("qty_done")
+  result        String
+  note          String         @default("")
+  operatorId    String         @map("operator_id")
+  refMovementId String         @default("") @map("ref_movement_id")
+  status        RecordStatus   @default(AKTIF)
+  @@map("handling_history")
+}
+
+model ReasonOption {
+  id     Int        @id @default(autoincrement())
+  kind   ReasonKind
+  label  String
+  active Boolean    @default(true)
+  @@unique([kind, label])
+  @@map("reason_option")
+}
+
+model Downtime {
+  id        Int      @id @default(autoincrement())
+  at        DateTime
+  processId String   @map("process_id")
+  minutes   Int
+  cause     String
+  note      String   @default("")
+  @@map("downtime")
+}
+
+model AuditLog {
+  id     Int      @id @default(autoincrement())
+  at     DateTime @default(now())
+  actor  String   @default("")
+  action String
+  record String
+  reason String
+  detail String   @default("")
+  @@index([record])
+  @@map("audit_log")
+}
+
+model User {
+  id       Int     @id @default(autoincrement())
+  username String  @unique
+  passHash String  @map("pass_hash")
+  role     Role    @default(OPERATOR)
+  active   Boolean @default(true)
+  @@map("app_user")
+}

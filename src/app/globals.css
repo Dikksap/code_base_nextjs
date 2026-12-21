@@ -1,26 +1,181 @@
 @import "tailwindcss";
 
+/* Tema dikendalikan lewat class .dark pada <html> (bukan prefers-color-scheme)
+   agar pengguna bisa memilih Terang/Gelap/Sistem. Default aplikasi: gelap. */
+@custom-variant dark (&:is(.dark *));
+
+/* Palet terang sengaja diperlembut (tidak putih murni) agar tidak menyilaukan. */
 :root {
-  --background: #f6f0e4;
-  --foreground: #14213d;
+  color-scheme: light;
+  --background: #e6ebf2;
+  --foreground: #1a2332;
+  --card: #f6f8fa;
+  --card-foreground: #1a2332;
+  --popover: #f9fafb;
+  --popover-foreground: #1a2332;
+  --primary: #1f3864;
+  --primary-foreground: #f8fafc;
+  --secondary: #e2e7ed;
+  --secondary-foreground: #1a2332;
+  --muted: #e4e9ef;
+  --muted-foreground: #5b6b80;
+  --accent: #e2e7ed;
+  --accent-foreground: #1a2332;
+  --destructive: #c53030;
+  --destructive-foreground: #fef2f2;
+  --success: #15803d;
+  --success-foreground: #f0fdf4;
+  --warning: #b45309;
+  --warning-foreground: #fffbeb;
+  --border: #d3dae3;
+  --input: #bcc6d2;
+  --ring: #2563eb;
+  --radius: 0.625rem;
+
+  /* Warna seri grafik (palet tervalidasi untuk buta warna; urutannya tetap). */
+  --viz-1: #257de0;
+  --viz-2: #f47230;
+  --viz-3: #00b894;
+  --viz-4: #f2a600;
+  --viz-5: #ee7fac;
+  --viz-6: #008a17;
+  --viz-7: #6a4ce2;
+}
+
+/* Palet gelap bernuansa slate-biru: kontras nyaman, tidak hitam pekat. */
+.dark {
+  color-scheme: dark;
+  --background: #1a2231;
+  --foreground: #dbe3ee;
+  --card: #232d3f;
+  --card-foreground: #dbe3ee;
+  --popover: #29344a;
+  --popover-foreground: #dbe3ee;
+  --primary: #6aa9f4;
+  --primary-foreground: #0f1a2e;
+  --secondary: #2d394e;
+  --secondary-foreground: #dbe3ee;
+  --muted: #2a3549;
+  --muted-foreground: #a3b3c9;
+  --accent: #303d54;
+  --accent-foreground: #e3eaf4;
+  --destructive: #f87171;
+  --destructive-foreground: #1a0b0b;
+  --success: #4ade80;
+  --success-foreground: #052e16;
+  --warning: #fbbf24;
+  --warning-foreground: #451a03;
+  --border: #364359;
+  --input: #48576f;
+  --ring: #6aa9f4;
+
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-3: #00a888;
+  --viz-4: #d28e05;
+  --viz-5: #e24d8b;
+  --viz-6: #0aac23;
+  --viz-7: #9887ef;
+}
+
+/* Bidang navy untuk sidebar & header: variabel ditimpa secara lokal sehingga
+   logo, menu, dan tombol di dalamnya ikut menyesuaikan di kedua tema. */
+.app-bar {
+  color-scheme: dark;
+  --background: #1f3864;
+  --foreground: #f1f5fb;
+  --card: #1f3864;
+  --card-foreground: #f1f5fb;
+  --primary: #9cc6fa;
+  --primary-foreground: #14264a;
+  --muted-foreground: #b4c4de;
+  --accent: #2c4a7e;
+  --accent-foreground: #ffffff;
+  --destructive: #fca5a5;
+  --border: #33507f;
+  --input: #47659a;
+  --ring: #9cc6fa;
+  color: var(--foreground);
+}
+
+.dark .app-bar {
+  --background: #152645;
+  --card: #152645;
+  --primary-foreground: #0f1a2e;
+  --accent: #223a66;
+  --border: #2b4370;
+  --input: #3d5788;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b1426;
-    --foreground: #f1e9d8;
+@layer base {
+  * {
+    border-color: var(--border);
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans), system-ui, sans-serif;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
+  }
+
+  /* Panah seragam untuk semua native <select> yang memakai selectClass. */
+  select.select-field {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    background-size: 1rem;
+    padding-right: 2.25rem;
+  }
+
+  .dark select.select-field {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238fa1b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
 }
