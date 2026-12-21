@@ -19,10 +19,10 @@ const empty = (): Snapshot => ({
   prod: [], mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [], rws: [],
 });
 
-export function atQc1(): MesEngine {
-  let tick = 0;
-  // Jarak 11 menit, di luar jendela pemeriksaan duplikat.
-  const eng = new MesEngine(empty(), () => new Date(Date.parse("2026-12-01T01:00:00Z") + tick++ * 660_000));
+/** `gap`: jarak antar jam; bawaan 11 menit, di luar jendela pemeriksaan duplikat. */
+export function atQc1(gap: () => number = () => 660_000): MesEngine {
+  let now = Date.parse("2026-12-01T01:00:00Z");
+  const eng = new MesEngine(empty(), () => new Date((now += gap())));
   for (const proc of ["P01", "P02", "P03", "P04"]) {
     const r = eng.submitProduction({ ...base, processId: proc, operatorId: op(proc), qtyInput: 10, qtyOk: 10, qtyRework: 0, qtyScrap: 0 });
     const m = eng.submitMovement({ ...base, fromProcess: proc, toProcess: `P0${Number(proc.slice(1)) + 1}`, type: "NORMAL", qty: 10, refId: r.id!, operatorId: op(proc) });

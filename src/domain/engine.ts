@@ -1,13 +1,22 @@
-import { ID_PREFIX } from './config';
-import { cloneSnap, ledger, ledgerDelta, nextPoStatus } from './ledger';
-import { isCard } from './rework';
+import { DUP_WINDOW_MIN, ID_PREFIX, P, PO_OPEN, QC_SOURCE_PROC } from './config';
+import { jakartaDay } from './jadwal/tanggal';
+import { cloneSnap, ledger, ledgerDelta, newErrors, nextPoStatus } from './ledger';
+import { cardLots, cardTotals, isCard, rejectPid, workProcs } from './rework';
 import { autoFromReturn, buildRsRows, cardCheck, productLabel, rsCheck, validatePenanganan } from './rs';
-import type { Ctx, FgRow, MovRow, ProdRow, QcRow, ReasonInput, RshRow, Snapshot } from './types';
-import { act, byId, effectiveNow, num } from './util';
+import type { Ctx, FgRow, MovRow, ProdRow, QcRow, ReasonInput, ReworkStepRow, RsRow, RshRow, Snapshot } from './types';
+import { act, byId, effectiveNow, isInt, num } from './util';
 import { validateMovement, validateProduction, validateQC, type MovInput, type ProdInput, type QcInput } from './validate';
 
 export interface Result { ok: boolean; id?: string; fgId?: string | null; errors: string[]; message?: string }
 export interface AuditEntry { at: Date; action: string; record: string; reason: string; detail: string }
+export interface ReworkStepInput {
+  cardId: string; proc: string; round: number; operatorId: string;
+  qtyOk: number; qtyRework: number; qtyScrap: number; qtySendBack: number;
+  targetProc?: string; causeProc?: string; reason?: string; handling?: string;
+  scrapReason?: string; scrapHandling?: string; size?: string; note?: string; tanggal?: string;
+}
+/** Tahap yang boleh menolak lagi (rework di dalam kartu). */
+const INSPECTS: string[] = [P.TOPCOAT, P.QC1, P.ASSEMBLY, P.QC2];
 type WithExtras<T> = T & ReasonInput & { tanggal?: string };
 
 const fmt = (prefix: string, n: number) => `${prefix}-${String(n).padStart(6, '0')}`;
@@ -101,6 +110,94 @@ export class MesEngine {
     const id = fmt(ID_PREFIX.rsh, maxSuffix(this.S.rsh) + 1), q = num(d.qty as number);
     this.S.rsh.push({ id, timestamp: ctx.now, rsId: d.rsId, qtyDone: q, result: String(d.result).trim(), note: d.note || '', operatorId: d.operatorId || '', refMovementId: '', status: 'AKTIF' });
     return { ok: true, id, errors: [], message: `Tersimpan: ${q} unit ${v.rs!.kind.toLowerCase()} selesai ditangani (${String(d.result).trim()}). Sisa ${v.left! - q} unit.` };
+  }
+
+  /** Catat pengerjaan satu kartu rework di satu divisi; di titik tolakan, unit yang lolos kembali ke alur biasa. */
+  submitReworkStep(d: ReworkStepInput): Result {
+    const ctx = this.ctxFor(d.tanggal); if (!ctx) return fail([`Tanggal tidak valid: ${d.tanggal}. Pilih tanggal dari kalender.`]);
+    const card = this.S.rs.find((r) => r.id === d.cardId && act(r) && isCard(r));
+    if (!card) return fail(['Kartu rework tidak ditemukan atau sudah dibatalkan.']);
+    const v = this.checkReworkStep(d, card, ctx); if (v.errors.length) return fail(v.errors);
+
+    const S = this.S, before = ledger(S, card.poId).errors;
+    const tables: unknown[][] = [S.prod, S.mov, S.qc, S.fg, S.rs, S.rws];
+    const mark = tables.map((t) => t.length);
+    const id = fmt(ID_PREFIX.rws, maxSuffix(S.rws) + 1);
+    const step: ReworkStepRow = {
+      id, timestamp: ctx.now, status: 'AKTIF', cardId: card.id, proc: d.proc, round: d.round, operatorId: d.operatorId, productId: v.productId,
+      qtyOk: d.qtyOk, qtyRework: d.qtyRework, qtyScrap: d.qtyScrap, qtySendBack: d.qtySendBack,
+      targetProc: d.qtyRework || d.qtySendBack ? d.targetProc! : '', causeProc: d.qtyRework ? d.causeProc! : '',
+      reason: d.qtyRework ? d.reason! : '', handling: d.qtyRework ? d.handling! : '', note: d.note || '',
+    };
+    S.rws.push(step);
+    if (step.qtyScrap) {
+      this.logRs({ stage: byId(S.processes, d.proc)?.name ?? d.proc, poId: card.poId, batchId: card.batchId, productId: v.productId || card.productId, refId: id, rework: 0, scrap: step.qtyScrap, note: d.note, operatorId: d.operatorId, reasons: { scrapReason: d.scrapReason, scrapHandling: d.scrapHandling } }, ctx);
+    }
+    if (step.qtyOk && d.proc === rejectPid(card.stage)) this.exitCard(card, step, ctx);
+    const broken = newErrors(before, ledger(S, card.poId).errors);
+    if (broken.length) { tables.forEach((t, i) => { t.length = mark[i]!; }); return fail(broken); }
+    this.refresh(card.poId);
+    return { ok: true, id, errors: [], message: `Tersimpan: ${id}` };
+  }
+
+  private checkReworkStep(d: ReworkStepInput, card: RsRow, ctx: Ctx): { errors: string[]; productId: string } {
+    const S = this.S, errs: string[] = [], qty = [d.qtyOk, d.qtyRework, d.qtyScrap, d.qtySendBack];
+    const out = (productId = '') => ({ errors: errs, productId });
+    if (qty.some((q) => !isInt(q) || q < 0)) { errs.push('Jumlah harus bilangan bulat, tidak boleh negatif.'); return out(); }
+    const total = qty.reduce((a, b) => a + b, 0);
+    const left = cardLots(S, card).find((l) => l.proc === d.proc && l.round === d.round)?.qty ?? 0;
+    if (total <= 0) errs.push('Jumlah harus lebih dari 0.');
+    else if (total > left) errs.push(`Jumlah melebihi sisa kartu di tahap ini (${left} pcs).`);
+    const op = byId(S.operators, d.operatorId);
+    if (!op) errs.push(`Operator_ID tidak valid: ${d.operatorId}`);
+    else if (!op.active) errs.push(`Operator ${op.id} tidak aktif.`);
+    else if (op.processId !== d.proc) errs.push(`Operator ${op.id} bertugas di ${op.processId}, bukan ${d.proc}.`);
+    const po = byId(S.pos, card.poId);
+    if (!po || !(PO_OPEN as readonly string[]).includes(po.status)) errs.push(`PO ${card.poId} tidak menerima transaksi baru (harus Released/In Progress).`);
+    const earlier = workProcs(d.proc);
+    if (d.qtyRework && d.qtySendBack) errs.push('Rework lagi dan kirim mundur disimpan terpisah.');
+    else if (d.qtyRework) {
+      if (!INSPECTS.includes(d.proc)) errs.push('Rework lagi hanya dari Topcoat, Assembly, QC 1, atau QC 2.');
+      else if (!earlier.includes(d.causeProc ?? '') || !earlier.includes(d.targetProc ?? '')) errs.push('Divisi penyebab/tujuan tidak berlaku untuk titik tolakan ini.');
+      if (!d.reason) errs.push('Pilih alasan rework.');
+      if (!d.handling) errs.push('Pilih cara penanganan rework.');
+    } else if (d.qtySendBack && !(earlier.includes(d.targetProc ?? '') && d.targetProc! < d.proc)) {
+      errs.push('Tujuan kirim mundur harus divisi sebelum tahap ini.');
+    }
+    if (d.qtyScrap) {
+      if (!d.scrapReason) errs.push('Pilih alasan scrap.');
+      if (!d.scrapHandling) errs.push('Pilih rencana penanganan scrap.');
+    }
+    let productId = '';
+    if (d.proc === P.ASSEMBLY && d.qtyOk) {
+      const p = byId(S.products, card.productId);
+      productId = S.products.find((x) => x.active && p && x.name === p.name && x.variant === p.variant && x.color === p.color && x.size === d.size)?.id ?? '';
+      if (!productId) errs.push('Pilih ukuran yang ada di Master Produk.');
+    }
+    if (jakartaDay(ctx.now) < jakartaDay(card.timestamp)) errs.push('Tanggal sebelum helm ditolak.');
+    const dup = S.rws.find((r) => act(r) && Math.abs(ctx.now.getTime() - r.timestamp.getTime()) <= DUP_WINDOW_MIN * 60000 &&
+      r.cardId === card.id && r.proc === d.proc && r.round === d.round && r.qtyOk === d.qtyOk && r.qtyRework === d.qtyRework &&
+      r.qtyScrap === d.qtyScrap && r.qtySendBack === d.qtySendBack && r.note === (d.note || ''));
+    if (dup && !errs.length) errs.push(`Transaksi duplikat: sama persis dengan ${dup.id} dalam ${DUP_WINDOW_MIN} menit terakhir. Ubah Keterangan bila memang transaksi terpisah.`);
+    return out(productId);
+  }
+
+  /** Unit yang lolos di titik tolakan menjadi baris QC/produksi biasa, ditandai `cardStepId`. */
+  private exitCard(card: RsRow, step: ReworkStepRow, ctx: Ctx): void {
+    const S = this.S, productId = cardTotals(S, card).productId, note = `Lolos rework ${card.id}`;
+    const row = { timestamp: ctx.now, poId: card.poId, batchId: card.batchId, productId, operatorId: step.operatorId, note, status: 'AKTIF' as const, cardStepId: step.id };
+    const stage = (['QC 1', 'QC 2'] as const).find((s) => rejectPid(s) === step.proc);
+    if (stage) {
+      const qc: QcRow = { ...row, id: fmt(ID_PREFIX.qc, maxSuffix(S.qc) + 1), stage, refId: step.id, qtyCheck: step.qtyOk, qtyPass: step.qtyOk, qtyRework: 0, qtyScrap: 0 };
+      S.qc.push(qc);
+      if (stage === 'QC 2') this.createFg(qc, qc, ctx);
+      return;
+    }
+    const id = fmt(ID_PREFIX.prod, maxSuffix(S.prod) + 1);
+    S.prod.push({ ...row, id, processId: step.proc, qtyInput: step.qtyOk, qtyOk: step.qtyOk, qtyRework: 0, qtyScrap: 0 });
+    if (step.proc === QC_SOURCE_PROC['QC 2']) {
+      S.mov.push({ id: fmt(ID_PREFIX.mov, maxSuffix(S.mov) + 1), timestamp: ctx.now, poId: card.poId, batchId: card.batchId, productId, fromProcess: P.ASSEMBLY, toProcess: P.QC2, type: 'NORMAL', qty: step.qtyOk, refId: id, operatorId: step.operatorId, note, status: 'AKTIF' });
+    }
   }
 
   /** Batalkan transaksi (tanpa menghapus baris): alasan wajib, tidak boleh merusak konsistensi, riwayat ikut dibatalkan. */

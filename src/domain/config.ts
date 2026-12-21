@@ -12,7 +12,7 @@ export const QC_SOURCE_PROC: Record<string, string> = { 'QC 1': 'P04', 'QC 2': '
 export const PO_OPEN = ['Released', 'In Progress'] as const;
 export const DUP_WINDOW_MIN = 10;
 export const GROUP_SIZE = 'Semua ukuran';
-export const ID_PREFIX = { prod: 'TRX', mov: 'MOV', qc: 'QC', fg: 'FG', ship: 'SHP', rs: 'RS', rsh: 'PNG', log: 'LOG', pool: 'STK', dt: 'DT' } as const;
+export const ID_PREFIX = { prod: 'TRX', mov: 'MOV', qc: 'QC', fg: 'FG', ship: 'SHP', rs: 'RS', rsh: 'PNG', log: 'LOG', pool: 'STK', dt: 'DT', rws: 'RWS' } as const;
 /** Pilihan bawaan alasan/penanganan (dapat diubah admin di tabel ReasonOption). */
 export const RS_DEFAULT = {
   REWORK_REASON: ['Permukaan kasar / perlu amplas ulang', 'Cat tidak rata', 'Cat bergelembung / kawah', 'Debu atau kotoran menempel', 'Decal bergeser / bergelembung', 'Warna tidak sesuai', 'Goresan ringan', 'Perakitan kurang rapat / salah pasang', 'Lainnya (isi di Keterangan)'],
