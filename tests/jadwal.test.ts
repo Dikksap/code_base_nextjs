@@ -22,7 +22,7 @@ const S: Snapshot = {
   processes: [], operators: [],
   pos: PO.map(([id, , , target]) => ({ id, batchId: "B", productId: `G-${id}`, target, status: "In Progress" })),
   fg: PO.filter((p) => p[4]).map(([id, , , , qtyFg]) => ({ id: `FG-${id}`, timestamp: new Date("2026-12-19T03:00:00Z"), status: "AKTIF", poId: id, batchId: "B", productId: `G-${id}`, qtyFg, refQcId: "", label: "", note: "" })),
-  prod: [], mov: [], qc: [], ship: [], rs: [], rsh: [], pool: [],
+  prod: [], mov: [], qc: [], ship: [], rs: [], rsh: [], pool: [], rws: [],
 };
 
 describe("kalender", () => {

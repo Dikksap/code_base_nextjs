@@ -12,7 +12,7 @@ const emptySnapshot = (): Snapshot => ({
   processes: golden.master.processes.map((p) => ({ id: p.Process_ID, name: p.Nama_Proses, kind: p.Jenis_Proses, active: true })),
   operators: golden.master.operators.map((o) => ({ id: o.Operator_ID, name: o.Nama_Operator, processId: o.Process_ID, active: true })),
   pos: golden.master.pos.map((p) => ({ id: p.PO_ID, batchId: p.Batch_ID, productId: p.Product_ID, target: p.Target_Produksi, status: p.Status_PO as PoStatus })),
-  prod: [], mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [],
+  prod: [], mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [], rws: [],
 });
 
 const W = colorMap(golden.master.colors.map((c) => ({ productName: c.Nama_Produk, variant: c.Varian, color: c.Warna, baseCoat: c.Cat_Dasar, decalGroup: c.Kelompok_Decal })));

@@ -10,7 +10,7 @@ const snap = (moved: number) => ({
   products: [], processes: [], pos: [{ id: "PO-01", productId: "A", target: 100, status: "In Progress" }],
   prod: [{ ...base, id: "TRX-1", processId: "P04", qtyInput: 72, qtyOk: 72, qtyRework: 0, qtyScrap: 0 }],
   mov: moved ? [{ ...base, id: "MOV-1", type: "NORMAL", fromProcess: "P04", toProcess: "P05", refId: "TRX-1", qty: moved }] : [],
-  qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [], operators: [],
+  qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [], rws: [], operators: [],
 }) as unknown as Snapshot;
 
 describe("antrean QC 1", () => {

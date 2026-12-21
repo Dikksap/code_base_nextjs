@@ -139,7 +139,7 @@ export function newErrors(before: string[], after: string[]): string[] {
 /** Salinan dangkal snapshot (baris disalin) supaya mutasi uji-coba tidak mengubah data asli. */
 export function cloneSnap(S: Snapshot): Snapshot {
   const c = <T extends object>(a: T[]) => a.map((r) => ({ ...r }));
-  return { ...S, pos: c(S.pos), prod: c(S.prod), mov: c(S.mov), qc: c(S.qc), fg: c(S.fg), ship: c(S.ship), rs: c(S.rs), rsh: c(S.rsh), pool: c(S.pool) };
+  return { ...S, pos: c(S.pos), prod: c(S.prod), mov: c(S.mov), qc: c(S.qc), fg: c(S.fg), ship: c(S.ship), rs: c(S.rs), rsh: c(S.rsh), pool: c(S.pool), rws: c(S.rws) };
 }
 
 /** Dampak penambahan/perubahan: error baru milik PO terkait. */

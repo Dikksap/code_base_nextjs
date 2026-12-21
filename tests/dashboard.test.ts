@@ -21,7 +21,7 @@ const S: Snapshot = {
     { ...base, id: "T2", poId: "PO-2", productId: "B", processId: "P01", qtyInput: 10, qtyOk: 10, qtyRework: 0, qtyScrap: 0 },
     { ...base, id: "T3", poId: "PO-1", productId: "A", processId: "P01", qtyInput: 7, qtyOk: 7, qtyRework: 0, qtyScrap: 0, status: "VOID" },
   ],
-  mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [],
+  mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [], rws: [],
   pool: [{ id: "S1", timestamp: at, status: "AKTIF", stage: "Buffing", key: "", baseCoat: "", qtyInput: 5, qtyOk: 5, qtyScrap: 0, operatorId: "O", note: "" }],
 };
 const downtime = [{ day: "2026-12-20", minutes: 30 }, { day: "2026-12-01", minutes: 15 }];

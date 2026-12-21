@@ -139,6 +139,8 @@ export async function loadSnapshot(db: MesClient): Promise<Snapshot> {
         operatorId: r.operatorId, refMovementId: r.refMovementId, status: r.status as Status,
       }),
     ),
+    // Diisi setelah tabel rework_step ada (Task 6).
+    rws: [],
     pool: pool.map(
       (r): PoolRow => ({
         id: r.id, timestamp: r.at, stage: r.stage as PoolRow["stage"], key: r.key, baseCoat: r.baseCoat,

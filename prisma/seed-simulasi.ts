@@ -243,7 +243,7 @@ async function newOrders(S: Snapshot, plans: Record<string, PoPlan>): Promise<Sn
     plans[id] = { priority: i + 1, deadline: addDays("2027-01-09", i * 5) };
     return { id, batchId: "BATCH-SIM", productId: product.id, target: targets[i]!, status: "Released" };
   });
-  return { ...S, pos, prod: [], mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [] };
+  return { ...S, pos, prod: [], mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [], rws: [] };
 }
 
 main()

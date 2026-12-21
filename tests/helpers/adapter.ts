@@ -15,7 +15,7 @@ export function toSnapshot(g: Record<string, R[]>, extra?: Partial<Snapshot>): S
     qc: g.qc.map((r) => ({ id: r.QC_ID, timestamp: d(r.Timestamp), poId: r.PO_ID, batchId: r.Batch_ID, productId: r.Product_ID, stage: r.QC_Stage, refId: r.Reference_Transaction_ID, qtyCheck: r.Qty_Check, qtyPass: r.Qty_Pass, qtyRework: r.Qty_Rework, qtyScrap: r.Qty_Reject, operatorId: r.Operator_ID, note: r.Keterangan, status: r.Status_Data })),
     fg: g.fg.map((r) => ({ id: r.FG_ID, timestamp: d(r.Timestamp), poId: r.PO_ID, batchId: r.Batch_ID, productId: r.Product_ID, qtyFg: r.Qty_FG, refQcId: r.Reference_QC_ID, label: r.Produk, note: r.Keterangan, status: r.Status_Data })),
     ship: g.ship.map((r) => ({ id: r.Shipment_ID, timestamp: d(r.Timestamp), fgId: r.FG_ID, poId: r.PO_ID, productId: r.Product_ID, qty: r.Qty_Kirim, destination: r.Tujuan, docRef: r.Dokumen_Ref, note: r.Keterangan, status: r.Status_Data })),
-    rs: [], rsh: [], pool: [],
+    rs: [], rsh: [], pool: [], rws: [],
     ...extra,
   };
 }

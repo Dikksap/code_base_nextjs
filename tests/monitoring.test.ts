@@ -22,7 +22,7 @@ const S: Snapshot = {
     { ...base, id: "T3", poId: "PO-1", productId: "A", processId: "P01", qtyInput: 99, qtyOk: 99, qtyRework: 0, qtyScrap: 0, note: "Alokasi dari stok bersama (STK-1)" },
     { ...base, id: "T4", poId: "PO-1", productId: "A", processId: "P04", qtyInput: 7, qtyOk: 7, qtyRework: 0, qtyScrap: 0, status: "VOID" },
   ],
-  mov: [], ship: [], rs: [], rsh: [],
+  mov: [], ship: [], rs: [], rsh: [], rws: [],
   qc: [
     { ...base, id: "Q1", poId: "PO-1", productId: "A", stage: "QC 1", refId: "T1", qtyCheck: 9, qtyPass: 8, qtyRework: 1, qtyScrap: 0, note: "" },
     { ...base, id: "Q2", poId: "PO-1", productId: "A", stage: "QC 2", refId: "Q1", qtyCheck: 8, qtyPass: 7, qtyRework: 0, qtyScrap: 1, note: "" },

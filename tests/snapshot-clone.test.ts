@@ -9,7 +9,7 @@ describe("cloneSnap", () => {
     const asli: Snapshot = {
       products: [], processes: [], operators: [],
       pos: [{ id: "PO-2612-001", batchId: "B1", productId: "PRD-001", target: 10, status: "Released" }],
-      prod: [], mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [],
+      prod: [], mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [], rws: [],
     };
     const sebelum = cloneSnap(asli);
     asli.pos[0]!.status = "In Progress";

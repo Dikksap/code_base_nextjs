@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { byStage } from "../src/domain/laporan/produksi";
 import type { Snapshot } from "../src/domain/types";
 
-const empty: Snapshot = { products: [], processes: [], operators: [], pos: [], prod: [], mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [] };
+const empty: Snapshot = { products: [], processes: [], operators: [], pos: [], prod: [], mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [], rws: [] };
 
 describe("laporan per tahapan", () => {
   it("menghitung Buffing dari hasil stasiun (stok bersama), termasuk yang belum dialokasikan ke PO", () => {

@@ -11,28 +11,30 @@ export interface Operator { id: string; name?: string; processId: string; active
 export interface ProductionOrder { id: string; batchId: string; productId: string; target: number; status: PoStatus }
 
 interface Base { id: string; timestamp: Date; status: Status }
-export interface ProdRow extends Base { poId: string; batchId: string; productId: string; processId: string; operatorId: string; qtyInput: number; qtyOk: number; qtyRework: number; qtyScrap: number; note: string }
+export interface ProdRow extends Base { poId: string; batchId: string; productId: string; processId: string; operatorId: string; qtyInput: number; qtyOk: number; qtyRework: number; qtyScrap: number; note: string; cardStepId?: string }
 export interface MovRow extends Base { poId: string; batchId: string; productId: string; fromProcess: string; toProcess: string; type: MovementType; qty: number; refId: string; operatorId: string; note: string }
-export interface QcRow extends Base { poId: string; batchId: string; productId: string; stage: QcStage; refId: string; qtyCheck: number; qtyPass: number; qtyRework: number; qtyScrap: number; operatorId: string; note: string }
+export interface QcRow extends Base { poId: string; batchId: string; productId: string; stage: QcStage; refId: string; qtyCheck: number; qtyPass: number; qtyRework: number; qtyScrap: number; operatorId: string; note: string; cardStepId?: string }
 export interface FgRow extends Base { poId: string; batchId: string; productId: string; qtyFg: number; refQcId: string; label: string; note: string }
 export interface ShipRow extends Base { fgId: string; poId: string; productId: string; qty: number; destination: string; docRef: string; note: string }
 
 /** Satu baris catatan rework/scrap beserta alasan dan cara penanganannya. */
-export interface RsRow extends Base { kind: 'Rework' | 'Scrap'; stage: string; poId: string; batchId: string; productId: string; productLabel: string; refId: string; qty: number; reason: string; handling: string; note: string; operatorId: string }
+export interface RsRow extends Base { kind: 'Rework' | 'Scrap'; stage: string; poId: string; batchId: string; productId: string; productLabel: string; refId: string; qty: number; reason: string; handling: string; note: string; operatorId: string; causeProc?: string; targetProc?: string }
 /** Riwayat penanganan (progres sampai selesai). */
 export interface RshRow extends Base { rsId: string; qtyDone: number; result: string; note: string; operatorId: string; refMovementId: string }
+/** Satu kali pengerjaan kartu rework di satu divisi. */
+export interface ReworkStepRow extends Base { cardId: string; proc: string; round: number; operatorId: string; productId: string; qtyOk: number; qtyRework: number; qtyScrap: number; qtySendBack: number; targetProc: string; causeProc: string; reason: string; handling: string; note: string }
 
 /** Stok bersama (Buffing/Basecoat/Decal belum atas nama PO; PO terikat di Topcoat). */
 export interface PoolRow extends Base { stage: 'Buffing' | 'Basecoat' | 'Decal' | 'Topcoat'; key: string; baseCoat: string; qtyInput: number; qtyOk: number; qtyScrap: number; operatorId: string; note: string }
 
 export interface Snapshot {
   products: Product[]; processes: ProcessDef[]; operators: Operator[]; pos: ProductionOrder[];
-  prod: ProdRow[]; mov: MovRow[]; qc: QcRow[]; fg: FgRow[]; ship: ShipRow[]; rs: RsRow[]; rsh: RshRow[]; pool: PoolRow[];
+  prod: ProdRow[]; mov: MovRow[]; qc: QcRow[]; fg: FgRow[]; ship: ShipRow[]; rs: RsRow[]; rsh: RshRow[]; pool: PoolRow[]; rws: ReworkStepRow[];
 }
 
 /** Satu alasan beserta jumlah unitnya; dipakai bila rework/scrap terdiri dari beberapa alasan. */
-export interface ReasonLine { reason: string; handling: string; qty: number }
-export interface ReasonInput { reworkReason?: string; reworkHandling?: string; scrapReason?: string; scrapHandling?: string; reworkLines?: ReasonLine[]; scrapLines?: ReasonLine[] }
+export interface ReasonLine { reason: string; handling: string; qty: number; causeProc?: string; targetProc?: string }
+export interface ReasonInput { reworkReason?: string; reworkHandling?: string; scrapReason?: string; scrapHandling?: string; reworkCause?: string; reworkTarget?: string; reworkLines?: ReasonLine[]; scrapLines?: ReasonLine[] }
 export interface Ctx { now: Date }
 export interface Check { ok: boolean; errors: string[] }
 
