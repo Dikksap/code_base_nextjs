@@ -30,7 +30,7 @@
 
 ---
 
-### Tugas 1: Model kartu rework
+### Task 1: Model kartu rework
 
 **Files:**
 - Create: `src/domain/rework.ts`, `tests/rework.test.ts`
@@ -73,7 +73,7 @@ expect(cardTotals(S, card)).toMatchObject({ open: 4, exited: 0, scrapped: 1 });
 - [ ] **Step 4:** `npm test && npm run typecheck` → PASS.
 - [ ] **Step 5:** Commit `feat(rework): model kartu rework`.
 
-### Tugas 2: Saldo memperhitungkan kartu
+### Task 2: Saldo memperhitungkan kartu
 
 **Files:** Modify `src/domain/ledger.ts`, `src/domain/pool.ts` (`scrapOf`), `src/domain/rs.ts`; Test `tests/rework-ledger.test.ts`
 
@@ -97,7 +97,7 @@ expect(rsStatus(S, S.rs[0]!).status).toBe("Selesai");
 - [ ] **Step 4:** `npm test && npm run typecheck` → PASS (termasuk paritas).
 - [ ] **Step 5:** Commit `feat(rework): saldo per PO memuat kartu`.
 
-### Tugas 3: Tolakan membuat kartu
+### Task 3: Tolakan membuat kartu
 
 **Files:** Modify `src/domain/{rs,engine,validate,stage}.ts`, `src/features/mes/queries.ts` (`movementCandidates`); Create `tests/helpers/rework.ts`, `tests/rework-create.test.ts`
 
@@ -129,7 +129,7 @@ expect(ledger(eng.S, po).bal.P10).toBe(0);
 - [ ] **Step 4:** `npm test && npm run typecheck` → PASS.
 - [ ] **Step 5:** Commit `feat(rework): tolakan membuat kartu`.
 
-### Tugas 4: Mengerjakan kartu
+### Task 4: Mengerjakan kartu
 
 **Files:** Modify `src/domain/engine.ts`, `src/domain/config.ts` (`ID_PREFIX.rws: 'RWS'`); Test `tests/rework-step.test.ts`
 
@@ -179,7 +179,7 @@ Tes lain di berkas yang sama: melebihi lot; simpan dua kali persis (ok false, "d
 - [ ] **Step 4:** `npm test && npm run typecheck` → PASS.
 - [ ] **Step 5:** Commit `feat(rework): input langkah rework`.
 
-### Tugas 5: Membatalkan langkah
+### Task 5: Membatalkan langkah
 
 **Files:** Modify `src/domain/engine.ts` (`cancel`); Test `tests/rework-step.test.ts`
 
@@ -195,7 +195,7 @@ Tes lain di berkas yang sama: melebihi lot; simpan dua kali persis (ok false, "d
 - [ ] **Step 4:** `npm test && npm run typecheck` → PASS.
 - [ ] **Step 5:** Commit `feat(rework): batalkan langkah rework`.
 
-### Tugas 6: Penyimpanan dan server action
+### Task 6: Penyimpanan dan server action
 
 **Files:** Modify `prisma/schema.prisma`, `src/features/mes/{snapshot,reset,transactions,actions,schema}.ts`; Create migrasi; Test `tests/rework-schema.test.ts`
 
@@ -220,7 +220,7 @@ expect(cancelInputSchema.safeParse({ kind: "rwstep", recordId: "RWS-000001", rea
 - [ ] **Step 4:** `npm test && npm run typecheck && npx prisma validate` → PASS.
 - [ ] **Step 5:** Commit `feat(rework): simpan kartu dan langkah rework`.
 
-### Tugas 7: Penyebab dan tujuan di form
+### Task 7: Penyebab dan tujuan di form
 
 **Files:** Modify `src/features/mes/{qc-form,stage-form,produksi-form}.tsx` dan halaman pemanggilnya
 
@@ -231,7 +231,7 @@ Dua pilihan "Divisi penyebab" dan "Tujuan rework" pada tiap baris rework (QC) at
 - [ ] **Step 3:** Di `npm run dev`: QC 1 dengan rework tanpa penyebab ditolak; dengan penyebab tersimpan dan muncul di log Rework & Scrap.
 - [ ] **Step 4:** Commit `feat(rework): pilih penyebab dan tujuan`.
 
-### Tugas 8: Antrean rework dan data simulasi
+### Task 8: Antrean rework dan data simulasi
 
 **Files:**
 - Create: `src/features/mes/rework-queue.tsx`, `tests/rework-queue.test.ts`
