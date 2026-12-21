@@ -13,6 +13,7 @@ import type { StageOptions, StageTarget } from "@/domain/stage";
 import { num, pct } from "@/features/laporan/format";
 import { submitStageAction } from "./actions";
 import { ErrorList, Field, formCardClass, selectClass, textareaClass } from "./form-ui";
+import { CauseTargetFields } from "./rework-fields";
 
 type Reasons = Record<"REWORK_REASON" | "REWORK_HANDLING" | "SCRAP_REASON" | "SCRAP_HANDLING", string[]>;
 
@@ -58,6 +59,7 @@ export function StageForm({ proc, options, reasons, target }: { proc: string; op
   const [scrap, setScrap] = useState("");
   const [reworkReason, setReworkReason] = useState("");
   const [reworkHandling, setReworkHandling] = useState("");
+  const [route, setRoute] = useState({ cause: "", target: "" });
   const [scrapReason, setScrapReason] = useState("");
   const [scrapHandling, setScrapHandling] = useState("");
   const [note, setNote] = useState("");
@@ -96,6 +98,8 @@ export function StageForm({ proc, options, reasons, target }: { proc: string; op
         note: note.trim() || undefined,
         reworkReason: rw > 0 ? reworkReason : undefined,
         reworkHandling: rw > 0 ? reworkHandling : undefined,
+        reworkCause: rw > 0 ? route.cause : undefined,
+        reworkTarget: rw > 0 ? route.target : undefined,
         scrapReason: sc > 0 ? scrapReason : undefined,
         scrapHandling: sc > 0 ? scrapHandling : undefined,
         tanggal: tanggal || undefined,
@@ -104,7 +108,7 @@ export function StageForm({ proc, options, reasons, target }: { proc: string; op
         setSuccess(res.message ?? "Tersimpan.");
         toast.success(`${options.title} tersimpan.`);
         setQty(""); setRework(""); setScrap(""); setNote("");
-        setReworkReason(""); setReworkHandling("");
+        setReworkReason(""); setReworkHandling(""); setRoute({ cause: "", target: "" });
         setScrapReason(""); setScrapHandling("");
         router.refresh();
       } else {
@@ -206,6 +210,9 @@ export function StageForm({ proc, options, reasons, target }: { proc: string; op
         <div className="grid gap-4 md:grid-cols-2">
           <Select label="Alasan rework" value={reworkReason} onChange={setReworkReason} placeholder="— Pilih alasan —" items={plain(reasons.REWORK_REASON)} />
           <Select label="Penanganan rework" value={reworkHandling} onChange={setReworkHandling} placeholder="— Pilih penanganan —" items={plain(reasons.REWORK_HANDLING)} />
+          <div className="md:col-span-2">
+            <CauseTargetFields pid={proc} value={route} onChange={setRoute} />
+          </div>
         </div>
       ) : null}
       {sc > 0 ? (

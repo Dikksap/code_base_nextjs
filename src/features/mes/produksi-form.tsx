@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { submitProductionAction } from "./actions";
 import { ErrorList, Field, FormHeader, formCardClass, selectClass, textareaClass } from "./form-ui";
 import type { PoOption } from "./queries";
+import { CauseTargetFields } from "./rework-fields";
 
 interface ProductOption {
   id: string;
@@ -63,6 +64,7 @@ export function ProduksiForm({
   const [qtyScrap, setQtyScrap] = useState("");
   const [reworkReason, setReworkReason] = useState("");
   const [reworkHandling, setReworkHandling] = useState("");
+  const [route, setRoute] = useState({ cause: "", target: "" });
   const [scrapReason, setScrapReason] = useState("");
   const [scrapHandling, setScrapHandling] = useState("");
   const [note, setNote] = useState("");
@@ -115,6 +117,8 @@ export function ProduksiForm({
         qtyScrap: num(qtyScrap),
         reworkReason: hasRework ? reworkReason : undefined,
         reworkHandling: hasRework ? reworkHandling : undefined,
+        reworkCause: hasRework ? route.cause : undefined,
+        reworkTarget: hasRework ? route.target : undefined,
         scrapReason: hasScrap ? scrapReason : undefined,
         scrapHandling: hasScrap ? scrapHandling : undefined,
         note: note.trim() || undefined,
@@ -123,7 +127,7 @@ export function ProduksiForm({
       if (res.ok) {
         toast.success(res.message ?? "Produksi tersimpan.");
         setQtyInput(""); setQtyOk(""); setQtyRework(""); setQtyScrap("");
-        setReworkReason(""); setReworkHandling("");
+        setReworkReason(""); setReworkHandling(""); setRoute({ cause: "", target: "" });
         setScrapReason(""); setScrapHandling("");
         setNote(""); setTanggal("");
         router.refresh();
@@ -242,6 +246,13 @@ export function ProduksiForm({
               {reasons.REWORK_HANDLING.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
           </Field>
+          <div className="md:col-span-2">
+            {processId === "P04" || processId === "P06" ? (
+              <CauseTargetFields pid={processId} value={route} onChange={setRoute} />
+            ) : (
+              <p className="text-sm text-destructive">Rework hanya dicatat dari Topcoat, Assembly, QC 1, atau QC 2.</p>
+            )}
+          </div>
         </div>
       )}
       {hasScrap && (

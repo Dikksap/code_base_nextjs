@@ -6,12 +6,14 @@ import { useRouter } from "next/navigation";
 import { Loader2, Plus, Save, ShieldCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { QC_PROC } from "@/domain/config";
+import { rejectPid } from "@/domain/rework";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { submitQcAction } from "./actions";
 import { ErrorList, Field, FormHeader, formCardClass, selectClass, textareaClass } from "./form-ui";
 import type { QcQueueItem } from "./queries";
+import { CauseTargetFields } from "./rework-fields";
 
 interface OperatorOption {
   id: string;
@@ -21,21 +23,24 @@ interface OperatorOption {
 }
 type Reasons = Record<"REWORK_REASON" | "REWORK_HANDLING" | "SCRAP_REASON" | "SCRAP_HANDLING", string[]>;
 type Stage = QcQueueItem["stage"];
-interface Line { key: number; reason: string; handling: string; qty: string }
+interface Line { key: number; reason: string; handling: string; qty: string; cause: string; target: string }
 interface Draft { check: string; rework: Line[]; scrap: Line[] }
 
 const num = (s: string) => (s.trim() === "" ? 0 : Number(s));
 const total = (lines: Line[]) => lines.reduce((t, l) => t + num(l.qty), 0);
 let lineKey = 0;
 
-function ReasonLines({ kind, lines, reasons, handlings, onChange }: {
+function ReasonLines({ kind, lines, reasons, handlings, onChange, rejectAt }: {
   kind: "rework" | "scrap"; lines: Line[]; reasons: string[]; handlings: string[]; onChange: (lines: Line[]) => void;
+  /** Diisi untuk baris rework: titik tolakan, menentukan pilihan penyebab/tujuan. */
+  rejectAt?: string;
 }) {
   const set = (key: number, patch: Partial<Line>) => onChange(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   return (
     <div className="space-y-2">
       {lines.map((l) => (
-        <div key={l.key} className="grid gap-2 sm:grid-cols-[1fr_1fr_6rem_auto]">
+        <div key={l.key} className="space-y-2">
+        <div className="grid gap-2 sm:grid-cols-[1fr_1fr_6rem_auto]">
           <select aria-label={`Alasan ${kind}`} className={selectClass} value={l.reason} onChange={(e) => set(l.key, { reason: e.target.value })}>
             <option value="">— Alasan {kind} —</option>
             {reasons.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -49,8 +54,12 @@ function ReasonLines({ kind, lines, reasons, handlings, onChange }: {
             <X />
           </Button>
         </div>
+        {rejectAt ? (
+          <CauseTargetFields pid={rejectAt} value={{ cause: l.cause, target: l.target }} onChange={(v) => set(l.key, v)} />
+        ) : null}
+        </div>
       ))}
-      <Button type="button" variant="outline" size="sm" onClick={() => onChange([...lines, { key: ++lineKey, reason: "", handling: "", qty: "" }])}>
+      <Button type="button" variant="outline" size="sm" onClick={() => onChange([...lines, { key: ++lineKey, reason: "", handling: "", qty: "", cause: "", target: "" }])}>
         <Plus /> Tambah alasan {kind}
       </Button>
     </div>
@@ -108,6 +117,7 @@ export function QcForm({
     e.preventDefault();
     setErrors([]);
     const lines = (list: Line[]) => list.map((l) => ({ reason: l.reason, handling: l.handling, qty: num(l.qty) }));
+    const reworkLines = (list: Line[]) => list.map((l) => ({ reason: l.reason, handling: l.handling, qty: num(l.qty), causeProc: l.cause, targetProc: l.target }));
     startTransition(async () => {
       const res = await submitQcAction({
         stage,
@@ -117,7 +127,7 @@ export function QcForm({
         items: picked.map((c) => ({
           poId: c.poId, batchId: c.batchId, productId: c.productId, refId: c.refId,
           qtyCheck: num(drafts[c.refId]!.check),
-          reworkLines: lines(drafts[c.refId]!.rework),
+          reworkLines: reworkLines(drafts[c.refId]!.rework),
           scrapLines: lines(drafts[c.refId]!.scrap),
         })),
       });
@@ -200,7 +210,7 @@ export function QcForm({
                       <Input readOnly value={pass(c.refId)} className="bg-muted font-semibold" />
                     </Field>
                   </div>
-                  <ReasonLines kind="rework" lines={d.rework} reasons={reasons.REWORK_REASON} handlings={reasons.REWORK_HANDLING} onChange={(rework) => patch(c.refId, { rework })} />
+                  <ReasonLines kind="rework" rejectAt={rejectPid(stage)} lines={d.rework} reasons={reasons.REWORK_REASON} handlings={reasons.REWORK_HANDLING} onChange={(rework) => patch(c.refId, { rework })} />
                   <ReasonLines kind="scrap" lines={d.scrap} reasons={reasons.SCRAP_REASON} handlings={reasons.SCRAP_HANDLING} onChange={(scrap) => patch(c.refId, { scrap })} />
                 </div>
               ) : null}
