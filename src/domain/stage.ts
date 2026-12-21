@@ -242,7 +242,7 @@ export function planStage(S: Snapshot, W: ColorMap, d: StageInput, rank: Rank, n
     restRj -= scrap;
     return { qtyInput: qty, qtyOk: qty - rework - scrap, qtyRework: rework, qtyScrap: scrap };
   };
-  const reasons: ReasonInput = { reworkReason: d.reworkReason, reworkHandling: d.reworkHandling, scrapReason: d.scrapReason, scrapHandling: d.scrapHandling };
+  const reasons: ReasonInput = { reworkCause: d.reworkCause, reworkTarget: d.reworkTarget, reworkReason: d.reworkReason, reworkHandling: d.reworkHandling, scrapReason: d.scrapReason, scrapHandling: d.scrapHandling };
   const cands = orderedCandidates(S, pick, rank);
   const ops: StageOp[] = [];
   const mov = (po: ProductionOrder, productId: string, from: string, to: string, qty: number, operatorId: string, text: string, ref: { refOp: number } | { refId: string }) => {

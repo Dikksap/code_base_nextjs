@@ -1,5 +1,5 @@
 import { GROUP_SIZE } from './config';
-import { cardTotals, isCard } from './rework';
+import { cardTotals, isCard, rejectPid, workProcs } from './rework';
 import type { ReasonInput, ReasonLine, RshRow, RsRow, Snapshot } from './types';
 import { act, byId, isInt, num, sum } from './util';
 
@@ -13,6 +13,17 @@ export function rsCheck(d: ReasonInput, rw: number, sc: number, errs: string[]):
   else if (rw > 0) { if (!d.reworkReason) errs.push('Pilih alasan rework.'); if (!d.reworkHandling) errs.push('Pilih cara penanganan rework.'); }
   if (d.scrapLines) lines(d.scrapLines, sc, 'scrap');
   else if (sc > 0) { if (!d.scrapReason) errs.push('Pilih alasan scrap.'); if (!d.scrapHandling) errs.push('Pilih rencana penanganan scrap.'); }
+}
+
+/** Penyebab dan tujuan rework harus divisi kerja yang sudah dilalui sampai titik tolakan. Kosong = alur lama. */
+export function cardCheck(d: ReasonInput, stage: string, rework: number, errs: string[]): void {
+  if (!(rework > 0)) return;
+  const lines = d.reworkLines ?? [{ causeProc: d.reworkCause, targetProc: d.reworkTarget }];
+  if (!lines.some((l) => l.causeProc || l.targetProc)) return;
+  const pid = rejectPid(stage), allowed = workProcs(pid);
+  if (!pid) errs.push('Rework hanya dicatat dari Topcoat, Assembly, QC 1, atau QC 2.');
+  else if (lines.some((l) => !allowed.includes(l.causeProc ?? '') || (l.targetProc && !allowed.includes(l.targetProc))))
+    errs.push('Divisi penyebab/tujuan tidak berlaku untuk titik tolakan ini.');
 }
 
 export function productLabel(S: Snapshot, id: string): string {
@@ -57,14 +68,14 @@ export function rsOpen(S: Snapshot, kind?: 'Rework' | 'Scrap') {
 export interface RsSource { stage: string; poId?: string; batchId?: string; productId?: string; refId: string; rework: number; scrap: number; note?: string; operatorId?: string; reasons: ReasonInput }
 export function buildRsRows(S: Snapshot, o: RsSource, newId: (n: number) => string, now: Date): RsRow[] {
   const rows: RsRow[] = []; const label = o.productId ? labelAt(S, o.productId, o.stage) : '';
-  const { reworkLines, scrapLines, reworkReason, reworkHandling, scrapReason, scrapHandling } = o.reasons;
-  const groups: ['Rework' | 'Scrap', { qty: number; reason?: string; handling?: string }[]][] = [
-    ['Rework', reworkLines ?? [{ qty: o.rework, reason: reworkReason, handling: reworkHandling }]],
+  const { reworkCause, reworkTarget, reworkLines, scrapLines, reworkReason, reworkHandling, scrapReason, scrapHandling } = o.reasons;
+  const groups: ['Rework' | 'Scrap', { qty: number; reason?: string; handling?: string; causeProc?: string; targetProc?: string }[]][] = [
+    ['Rework', reworkLines ?? [{ qty: o.rework, reason: reworkReason, handling: reworkHandling, causeProc: reworkCause, targetProc: reworkTarget }]],
     ['Scrap', scrapLines ?? [{ qty: o.scrap, reason: scrapReason, handling: scrapHandling }]],
   ];
-  groups.forEach(([kind, lines]) => lines.forEach(({ qty, reason, handling }) => {
+  groups.forEach(([kind, lines]) => lines.forEach(({ qty, reason, handling, causeProc, targetProc }) => {
     if (!(qty > 0)) return;
-    rows.push({ id: newId(rows.length), timestamp: now, kind, stage: o.stage, poId: o.poId || '', batchId: o.batchId || '', productId: o.productId || '', productLabel: label, refId: o.refId, qty, reason: reason || '(tidak dicatat)', handling: handling || '(tidak dicatat)', note: o.note || '', operatorId: o.operatorId || '', status: 'AKTIF' });
+    rows.push({ id: newId(rows.length), timestamp: now, kind, stage: o.stage, poId: o.poId || '', batchId: o.batchId || '', productId: o.productId || '', productLabel: label, refId: o.refId, qty, reason: reason || '(tidak dicatat)', handling: handling || '(tidak dicatat)', note: o.note || '', operatorId: o.operatorId || '', status: 'AKTIF', ...(kind === 'Rework' && causeProc ? { causeProc, targetProc: targetProc || causeProc } : {}) });
   }));
   return rows;
 }

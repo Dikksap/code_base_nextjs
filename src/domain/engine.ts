@@ -1,6 +1,7 @@
 import { ID_PREFIX } from './config';
 import { cloneSnap, ledger, ledgerDelta, nextPoStatus } from './ledger';
-import { autoFromReturn, buildRsRows, productLabel, rsCheck, validatePenanganan } from './rs';
+import { isCard } from './rework';
+import { autoFromReturn, buildRsRows, cardCheck, productLabel, rsCheck, validatePenanganan } from './rs';
 import type { Ctx, FgRow, MovRow, ProdRow, QcRow, ReasonInput, RshRow, Snapshot } from './types';
 import { act, byId, effectiveNow, num } from './util';
 import { validateMovement, validateProduction, validateQC, type MovInput, type ProdInput, type QcInput } from './validate';
@@ -39,6 +40,9 @@ export class MesEngine {
 
   submitProduction(d: WithExtras<ProdInput>): Result {
     const ctx = this.ctxFor(d.tanggal); if (!ctx) return fail([`Tanggal tidak valid: ${d.tanggal}. Pilih tanggal dari kalender.`]);
+    const cardErrs: string[] = [];
+    cardCheck(d, byId(this.S.processes, d.processId)?.name ?? d.processId, num(d.qtyRework), cardErrs);
+    if (cardErrs.length) return fail(cardErrs);
     const v = validateProduction(d, this.S, ctx); if (!v.ok) return fail(v.errors);
     const id = fmt(ID_PREFIX.prod, maxSuffix(this.S.prod) + 1);
     const row: ProdRow = { id, timestamp: ctx.now, poId: d.poId, batchId: d.batchId, productId: d.productId, processId: d.processId, operatorId: d.operatorId, qtyInput: num(d.qtyInput), qtyOk: num(d.qtyOk), qtyRework: num(d.qtyRework), qtyScrap: num(d.qtyScrap), note: d.note || '', status: 'AKTIF' };
@@ -68,6 +72,7 @@ export class MesEngine {
     const ctx = this.ctxFor(d.tanggal); if (!ctx) return fail([`Tanggal tidak valid: ${d.tanggal}. Pilih tanggal dari kalender.`]);
     const v = validateQC(d, this.S, ctx);
     const errs = v.ok ? [] : v.errors.slice(); rsCheck(d, num(d.qtyRework), num(d.qtyScrap), errs);
+    cardCheck(d, d.stage, num(d.qtyRework), errs);
     if (errs.length) return fail(errs);
     const id = fmt(ID_PREFIX.qc, maxSuffix(this.S.qc) + 1);
     const row: QcRow = { id, timestamp: ctx.now, poId: d.poId, batchId: d.batchId, productId: d.productId, stage: d.stage as QcRow['stage'], refId: d.refId, qtyCheck: num(d.qtyCheck), qtyPass: num(d.qtyPass), qtyRework: num(d.qtyRework), qtyScrap: num(d.qtyScrap), operatorId: d.operatorId, note: d.note || '', status: 'AKTIF' };
@@ -118,7 +123,11 @@ export class MesEngine {
       const sp = S.ship.filter((s) => act(s) && s.fgId === f.id);
       if (sp.length) return fail([`lot Finished Goods ${f.id} sudah memiliki pengiriman (${sp.map((s) => s.id).join(', ')}). Batalkan pengirimannya terlebih dulu.`]);
     }
+    // Kartu rework dari transaksi ini ikut batal, asalkan belum ada yang mengerjakannya.
+    const cards = kind === 'prod' || kind === 'qc' ? S.rs.filter((r) => act(r) && r.refId === recordId && isCard(r)).map((r) => r.id) : [];
+    if (S.rws.some((s) => act(s) && cards.includes(s.cardId))) return fail([`Rework dari ${recordId} sudah dikerjakan. Batalkan langkah rework-nya dulu.`]);
     const delta = ledgerDelta(S, (C) => {
+      C.rs.forEach((r) => { if (cards.includes(r.id)) r.status = 'VOID'; });
       const arr = (kind === 'prod' ? C.prod : kind === 'mov' ? C.mov : kind === 'qc' ? C.qc : C.ship) as { id: string; status: 'AKTIF' | 'VOID' }[];
       arr.find((x) => x.id === recordId)!.status = 'VOID';
       C.fg.forEach((f) => { if (f.refQcId === recordId) f.status = 'VOID'; });

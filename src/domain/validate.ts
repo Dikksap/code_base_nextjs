@@ -1,5 +1,6 @@
 import { DUP_WINDOW_MIN, P, PO_OPEN, QC_PROC } from './config';
 import { ledgerDelta } from './ledger';
+import { isCard } from './rework';
 import type { Check, Ctx, MovRow, Num, ProdRow, QcRow, Snapshot } from './types';
 import { act, byId, isInt, num } from './util';
 
@@ -114,6 +115,7 @@ export function validateMovement(d: MovInput, S: Snapshot, ctx: Ctx): Check {
     if (!act(refAll)) errs.push(`Referensi ${d.refId} sudah dibatalkan.`);
     if (refAll.poId !== d.poId) errs.push(`Referensi ${d.refId} milik PO ${refAll.poId}, bukan ${d.poId}.`);
   }
+  if (d.type === 'REWORK' && S.rs.some((r) => act(r) && r.refId === d.refId && isCard(r))) errs.push('Rework ini sudah punya kartu; kerjakan lewat antrean rework.');
   if (errs.length) return { ok: false, errors: errs };
   const dup = isDuplicate(S.mov, d as unknown as Record<string, unknown>, [['poId', 'poId'], ['fromProcess', 'fromProcess'], ['toProcess', 'toProcess'], ['type', 'type'], ['qty', 'qty'], ['refId', 'refId'], ['note', 'note']], ctx);
   if (dup) errs.push(`Perpindahan duplikat: sama persis dengan ${dup.id} dalam ${DUP_WINDOW_MIN} menit terakhir.`);

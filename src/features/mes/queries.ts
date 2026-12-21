@@ -3,6 +3,7 @@ import "server-only";
 import { NEXT, P, PO_OPEN, QC_PROC } from "@/domain/config";
 import { STAGES, dailyRows, stageStatus } from "@/domain/jadwal/realisasi";
 import { ledger } from "@/domain/ledger";
+import { isCard } from "@/domain/rework";
 import { colorLabel, labelAt } from "@/domain/rs";
 import type { StageTarget } from "@/domain/stage";
 import type { Snapshot } from "@/domain/types";
@@ -61,6 +62,8 @@ export function movementCandidates(S: Snapshot, poId: string): MovementCandidate
   const L = ledger(S, poId);
   const out: MovementCandidate[] = [];
   const pn = (id: string) => processName(S, id);
+  // Rework berkartu dikerjakan lewat antrean rework, bukan perpindahan.
+  const carded = new Set(S.rs.filter((r) => act(r) && isCard(r)).map((r) => r.refId));
   const push = (
     c: Omit<MovementCandidate, "remaining"> & { used: number },
   ) => {
@@ -77,7 +80,7 @@ export function movementCandidates(S: Snapshot, poId: string): MovementCandidate
         label: `${r.id} • ${pn(r.processId)} OK ${r.qtyOk} • sisa ${r.qtyOk - (L.used[`${r.id}|NORMAL`] || 0)}`,
       });
     }
-    if (Number(r.qtyRework) > 0) {
+    if (Number(r.qtyRework) > 0 && !carded.has(r.id)) {
       push({
         refId: r.id, type: "REWORK", fromProcess: r.processId, toProcess: P.REWORK,
         productId: r.productId, cap: Number(r.qtyRework), used: L.used[`${r.id}|REWORK`] || 0,
@@ -93,7 +96,7 @@ export function movementCandidates(S: Snapshot, poId: string): MovementCandidate
         label: `${q.id} • QC 1 Pass ${q.qtyPass} • sisa ${q.qtyPass - (L.used[`${q.id}|NORMAL`] || 0)}`,
       });
     }
-    if (Number(q.qtyRework) > 0) {
+    if (Number(q.qtyRework) > 0 && !carded.has(q.id)) {
       push({
         refId: q.id, type: "REWORK", fromProcess: QC_PROC[q.stage]!, toProcess: P.REWORK,
         productId: q.productId, cap: Number(q.qtyRework), used: L.used[`${q.id}|REWORK`] || 0,
