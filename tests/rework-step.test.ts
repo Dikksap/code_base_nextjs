@@ -96,3 +96,45 @@ describe("mengerjakan kartu", () => {
     expect(ledger(eng.S, PO).bal.P07).toBe(1);
   });
 });
+
+describe("membatalkan langkah", () => {
+  const done = () => {
+    const { eng, run } = rejected();
+    const first = run("P04", { qtyOk: 3 }), second = run("P05", { qtyOk: 3 });
+    expect([first.ok, second.ok]).toEqual([true, true]);
+    return { eng, first: first.id!, second: second.id!, exit: eng.S.qc.at(-1)! };
+  };
+
+  it("hanya langkah terakhir", () => {
+    const { eng, first, second } = done();
+    expect(eng.cancel("rwstep", first, "salah").errors).toEqual([`Batalkan dulu langkah rework yang lebih baru (${second}).`]);
+  });
+
+  it("ikut membatalkan baris keluar dan mengembalikan unit ke rework", () => {
+    const { eng, second, exit } = done();
+    expect(eng.cancel("rwstep", second, "salah").errors).toEqual([]);
+    expect(eng.S.qc.find((q) => q.id === exit.id)!.status).toBe("VOID");
+    expect(ledger(eng.S, PO)).toMatchObject({ errors: [], diff: 0 });
+    expect(ledger(eng.S, PO).bal.P10).toBe(3);
+  });
+
+  it("menolak pembatalan baris keluar secara langsung", () => {
+    const { eng, second, exit } = done();
+    expect(eng.cancel("qc", exit.id, "salah").errors).toEqual([`Batalkan lewat langkah rework ${second}.`]);
+  });
+
+  it("menolak bila unit yang keluar sudah dipindahkan", () => {
+    const { eng, second, exit } = done();
+    eng.submitMovement({ ...base, fromProcess: "P05", toProcess: "P06", type: "NORMAL", qty: 3, refId: exit.id, operatorId: op("P05") });
+    expect(eng.cancel("rwstep", second, "salah").ok).toBe(false);
+    expect(eng.S.rws.find((s) => s.id === second)!.status).toBe("AKTIF");
+  });
+
+  it("membatalkan scrap saat rework ikut membatalkan catatan scrap-nya", () => {
+    const { eng, run } = rejected();
+    const r = run("P04", { qtyScrap: 3, scrapReason: "Retak", scrapHandling: "Dibuang" });
+    expect(eng.cancel("rwstep", r.id!, "salah").errors).toEqual([]);
+    expect(eng.S.rs.at(-1)).toMatchObject({ kind: "Scrap", status: "VOID" });
+    expect(ledger(eng.S, PO)).toMatchObject({ errors: [], scrap: 0 });
+  });
+});

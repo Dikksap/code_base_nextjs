@@ -201,7 +201,7 @@ export class MesEngine {
   }
 
   /** Batalkan transaksi (tanpa menghapus baris): alasan wajib, tidak boleh merusak konsistensi, riwayat ikut dibatalkan. */
-  cancel(kind: 'prod' | 'mov' | 'qc' | 'ship' | 'rsh', recordId: string, reason: string): Result {
+  cancel(kind: 'prod' | 'mov' | 'qc' | 'ship' | 'rsh' | 'rwstep', recordId: string, reason: string): Result {
     if (!reason || !String(reason).trim()) return fail(['alasan pembatalan wajib diisi.']);
     const S = this.S, at = this.clock();
     if (kind === 'rsh') {
@@ -211,10 +211,14 @@ export class MesEngine {
       h.status = 'VOID'; this.audit.push({ at, action: 'CANCEL', record: recordId, reason: String(reason).trim(), detail: `Status AKTIF -> VOID; RS=${h.rsId}` });
       return { ok: true, errors: [], message: `${recordId} dibatalkan.` };
     }
+    if (kind === 'rwstep') return this.cancelReworkStep(recordId, String(reason).trim());
     const rows = (kind === 'prod' ? S.prod : kind === 'mov' ? S.mov : kind === 'qc' ? S.qc : S.ship) as { id: string; status: string; poId: string }[];
     const t = rows.find((x) => x.id === recordId);
     if (!t) return fail([`ID ${recordId} tidak ditemukan.`]);
     if (t.status !== 'AKTIF') return fail([`${recordId} berstatus ${t.status} (sudah dibatalkan).`]);
+    const exit = t as { cardStepId?: string; refId?: string };
+    const exitStep = exit.cardStepId || (kind === 'mov' ? S.prod.find((r) => r.id === exit.refId)?.cardStepId : '');
+    if (exitStep) return fail([`Batalkan lewat langkah rework ${exitStep}.`]);
     const fgs = kind === 'qc' ? S.fg.filter((f) => act(f) && f.refQcId === recordId) : [];
     for (const f of fgs) {
       const sp = S.ship.filter((s) => act(s) && s.fgId === f.id);
@@ -241,6 +245,40 @@ export class MesEngine {
     this.audit.push({ at, action: 'CANCEL', record: recordId, reason: String(reason).trim(), detail: `Status AKTIF -> VOID; PO=${t.poId}` });
     this.refresh(t.poId);
     return { ok: true, errors: [], message: `${recordId} dibatalkan. Catat transaksi pengganti dengan Keterangan "Pengganti ${recordId}".` };
+  }
+
+  /** Batalkan langkah terakhir sebuah kartu beserta baris keluar, FG, perpindahan otomatis, dan scrap-nya. */
+  private cancelReworkStep(stepId: string, reason: string): Result {
+    const S = this.S;
+    const step = S.rws.find((s) => s.id === stepId);
+    if (!step || !act(step)) return fail([`riwayat ${stepId} tidak ditemukan atau sudah dibatalkan.`]);
+    const later = S.rws.filter((s) => act(s) && s.cardId === step.cardId && maxSuffix([s]) > maxSuffix([step]));
+    if (later.length) return fail([`Batalkan dulu langkah rework yang lebih baru (${later.map((s) => s.id).join(', ')}).`]);
+    const card = byId(S.rs, step.cardId)!;
+    const qcIds = S.qc.filter((q) => act(q) && q.cardStepId === stepId).map((q) => q.id);
+    const prodIds = S.prod.filter((r) => act(r) && r.cardStepId === stepId).map((r) => r.id);
+    const fgs = S.fg.filter((f) => act(f) && qcIds.includes(f.refQcId));
+    for (const f of fgs) {
+      const sp = S.ship.filter((s) => act(s) && s.fgId === f.id);
+      if (sp.length) return fail([`lot Finished Goods ${f.id} sudah memiliki pengiriman (${sp.map((s) => s.id).join(', ')}). Batalkan pengirimannya terlebih dulu.`]);
+    }
+    const apply = (C: Snapshot) => {
+      const off = <T extends { status: 'AKTIF' | 'VOID' }>(rows: T[], hit: (r: T) => boolean) => rows.forEach((r) => { if (hit(r)) r.status = 'VOID'; });
+      off(C.rws, (r) => r.id === stepId);
+      off(C.qc, (r) => qcIds.includes(r.id));
+      off(C.prod, (r) => prodIds.includes(r.id));
+      off(C.mov, (r) => prodIds.includes(r.refId));
+      off(C.fg, (r) => qcIds.includes(r.refQcId));
+      const scrap = C.rs.filter((r) => r.refId === stepId).map((r) => r.id);
+      off(C.rsh, (r) => scrap.includes(r.rsId));
+      off(C.rs, (r) => scrap.includes(r.id));
+    };
+    const delta = ledgerDelta(S, apply, card.poId);
+    if (delta.errors.length) return { ok: false, errors: delta.errors, message: `DITOLAK: pembatalan membuat data tidak konsisten. Batalkan transaksi turunan terlebih dulu.\n- ${delta.errors.join('\n- ')}` };
+    apply(S);
+    this.audit.push({ at: this.clock(), action: 'CANCEL', record: stepId, reason, detail: `Status AKTIF -> VOID; Kartu=${card.id}; PO=${card.poId}` });
+    this.refresh(card.poId);
+    return { ok: true, errors: [], message: `${stepId} dibatalkan.` };
   }
 
   ledgerOf(poId: string) { return ledger(this.S, poId); }
