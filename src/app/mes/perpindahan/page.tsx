@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { ArrowLeftRight, History } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader, pageContainerClass } from "@/components/page-header";
@@ -14,7 +16,15 @@ import {
 
 export const metadata = { title: "Input Perpindahan — MES" };
 
-export default async function PerpindahanPage() {
+export default function PerpindahanPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <PerpindahanContent />
+    </Suspense>
+  );
+}
+
+async function PerpindahanContent() {
   const S = await loadSnapshotDb();
   const recent: PerpindahanRowView[] = [...S.mov]
     .reverse()

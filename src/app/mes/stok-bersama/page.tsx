@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { Boxes, History } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader, pageContainerClass } from "@/components/page-header";
@@ -15,7 +17,15 @@ export const metadata = { title: "Stok Bersama — MES" };
 const HEAD = ["Status", "Ready (menunggu)", "Sudah keluar", "Hasil OK", "Masuk", "Reject"];
 const cells = (l: PoolLine) => [poolStatus(l), l.waiting, l.out, l.ok, l.input, l.scrap];
 
-export default async function StokBersamaPage() {
+export default function StokBersamaPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <StokBersamaContent />
+    </Suspense>
+  );
+}
+
+async function StokBersamaContent() {
   const S = await loadSnapshotDb();
   const report = poolWipReport(S.pool);
   const recent: PoolRowView[] = [...S.pool]

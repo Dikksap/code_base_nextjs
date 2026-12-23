@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { PageLoading } from "@/components/page-loading";
 import { History, ShieldCheck } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { P } from "@/domain/config";
@@ -15,7 +17,15 @@ import {
 
 export const metadata = { title: "Input QC — MES" };
 
-export default async function QcPage() {
+export default function QcPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <QcContent />
+    </Suspense>
+  );
+}
+
+async function QcContent() {
   const S = await loadSnapshotDb();
   const reasons = await reasonsByKind();
   const recent: QcRowView[] = [...S.qc]
