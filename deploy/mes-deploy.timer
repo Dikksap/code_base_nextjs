@@ -1,0 +1,9 @@
+[Unit]
+Description=Cek versi baru MES tiap menit
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,9 @@
+[Unit]
+Description=Deploy MES dari GHCR
+Wants=network-online.target
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=rsv
+ExecStart=/opt/web/mes/deploy.sh
