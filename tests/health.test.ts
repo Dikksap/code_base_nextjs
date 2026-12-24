@@ -8,7 +8,9 @@ vi.mock("next/server", () => ({ connection: vi.fn() }));
 const { GET } = await import("@/app/api/health/route");
 
 describe("GET /api/health", () => {
-  beforeEach(() => queryRaw.mockReset());
+  beforeEach(() => {
+    queryRaw.mockReset();
+  });
 
   it("200 bila database menjawab", async () => {
     queryRaw.mockResolvedValue([{ "?column?": 1 }]);
