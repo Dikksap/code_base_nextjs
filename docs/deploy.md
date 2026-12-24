@@ -34,11 +34,13 @@ mengecek tiap menit, menjalankan migrasi, lalu mengganti container aplikasi.
 
 ## Akses lewat HTTPS
 
-Login hanya berfungsi lewat HTTPS (cookie sesi `secure`). Tambahkan hostname di
-Cloudflare Tunnel yang mengarah ke `http://localhost:3000`.
+Login hanya berfungsi lewat HTTPS (cookie sesi `secure`). Aplikasi hanya
+didengarkan di `127.0.0.1:3000`, tidak bisa dibuka langsung dari jaringan lokal.
 
-**Pasang Cloudflare Access pada hostname itu.** Halaman `/register` terbuka, dan
-akun yang baru daftar langsung bisa memakai MES.
+Halaman `/register` terbuka, dan akun yang baru daftar langsung bisa memakai MES.
+Karena itu **buat kebijakan Cloudflare Access** lebih dulu untuk hostname yang
+akan dipakai, baru tambahkan hostname itu di Cloudflare Tunnel, mengarah ke
+`http://127.0.0.1:3000`.
 
 ## Sehari-hari
 
@@ -49,10 +51,22 @@ Perintah dijalankan di `/opt/web/mes`, dengan `-f docker-compose.prod.yml`.
 | Log deploy | `journalctl -u mes-deploy -n 100` |
 | Log aplikasi | `docker compose -f docker-compose.prod.yml logs -f app` |
 | Status | `docker compose -f docker-compose.prod.yml ps` |
-| Setelah mengubah `.env` atau compose | `docker compose -f docker-compose.prod.yml up -d app` |
+| Setelah mengubah `.env` atau compose | `docker compose -f docker-compose.prod.yml run --rm migrate && docker compose -f docker-compose.prod.yml up -d app` |
 
 Perubahan pada folder `deploy/` tidak ikut otomatis; salin ulang dengan `scp`
 (dan `sudo systemctl daemon-reload` bila unit systemd berubah).
+
+## Bila migrasi gagal
+
+Versi lama tetap melayani dan timer terus mencoba. Prisma menandai migrasi itu
+gagal (error `P3009` pada percobaan berikutnya), sehingga commit perbaikan saja
+tidak cukup:
+
+1. Baca errornya di `journalctl -u mes-deploy`. Periksa apakah ada perubahan
+   setengah jadi di database, lalu bereskan.
+2. Tandai migrasi itu dibatalkan:
+   `docker compose -f docker-compose.prod.yml run --rm migrate npx prisma migrate resolve --rolled-back <nama_migrasi>`
+3. Push migrasi yang sudah diperbaiki ke `main`.
 
 ## Rollback
 

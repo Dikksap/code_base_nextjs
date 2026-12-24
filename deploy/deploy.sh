@@ -18,10 +18,14 @@ container=$("${compose[@]}" ps -q app)
 current=""
 [ -z "$container" ] || current=$(docker inspect -f '{{.Image}}' "$container")
 
-[ "$wanted" != "$current" ] || exit 0
+# .deployed = image terakhir yang migrasi dan healthcheck-nya sukses. Tanpa ini,
+# `up -d` manual dengan image baru membuat migrasinya tidak pernah dijalankan.
+deployed=$(cat .deployed 2>/dev/null || true)
+[ "$wanted" != "$current" ] || [ "$wanted" != "$deployed" ] || exit 0
 
 echo "memasang $image ($wanted)"
 "${compose[@]}" run --rm migrate
-"${compose[@]}" up -d app
+"${compose[@]}" up -d --wait app
+echo "$wanted" > .deployed
 # Hanya image lama milik aplikasi ini; image aplikasi lain tidak disentuh.
 docker image prune -f --filter label=org.opencontainers.image.source=https://github.com/Dikksap/code_base_nextjs

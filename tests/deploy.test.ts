@@ -15,13 +15,14 @@ case "$args" in
   "inspect"*) echo "$FAKE_OLD_ID" ;;
   *" pull "*) [ "$FAKE_FAIL" != pull ] || { echo "denied" >&2; exit 1; } ;;
   *" run --rm migrate") [ "$FAKE_FAIL" != migrate ] || exit 1 ;;
+  *" up -d --wait app") [ "$FAKE_FAIL" != up ] || exit 1 ;;
 esac
 exit 0
 `;
 
 let dir: string;
 
-function deploy(env: { old: string; next: string; fail?: "pull" | "migrate" }) {
+function deploy(env: { old: string; next: string; fail?: "pull" | "migrate" | "up" }) {
   const result = spawnSync("bash", [join(dir, "deploy.sh")], {
     encoding: "utf8",
     env: {
@@ -35,7 +36,7 @@ function deploy(env: { old: string; next: string; fail?: "pull" | "migrate" }) {
   });
   const calls = existsSync(join(dir, "log")) ? readFileSync(join(dir, "log"), "utf8").trim().split("\n") : [];
   const index = (suffix: string) => calls.findIndex((c) => c.endsWith(suffix));
-  return { code: result.status, migrate: index("run --rm migrate"), up: index("up -d app") };
+  return { code: result.status, migrate: index("run --rm migrate"), up: index("up -d --wait app"), pruned: calls.some((c) => c.startsWith("image prune")) };
 }
 
 describe("deploy/deploy.sh", () => {
@@ -48,8 +49,9 @@ describe("deploy/deploy.sh", () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   it("tidak melakukan apa-apa bila image sama", () => {
+    writeFileSync(join(dir, ".deployed"), "sha256:a\n");
     const r = deploy({ old: "sha256:a", next: "sha256:a" });
-    expect(r).toEqual({ code: 0, migrate: -1, up: -1 });
+    expect(r).toEqual({ code: 0, migrate: -1, up: -1, pruned: false });
   });
 
   it("migrasi dulu, baru ganti aplikasi", () => {
@@ -76,5 +78,20 @@ describe("deploy/deploy.sh", () => {
     const r = deploy({ old: "", next: "sha256:b" });
     expect(r.code).toBe(0);
     expect(r.up).toBeGreaterThan(r.migrate);
+  });
+
+  it("tetap migrasi bila container diganti manual sebelum migrasi sukses", () => {
+    writeFileSync(join(dir, ".deployed"), "sha256:a\n");
+    const r = deploy({ old: "sha256:b", next: "sha256:b" });
+    expect(r.migrate).toBeGreaterThanOrEqual(0);
+  });
+
+  it("gagal dan dicoba lagi bila versi baru tidak sehat", () => {
+    const first = deploy({ old: "sha256:a", next: "sha256:b", fail: "up" });
+    expect(first.code).not.toBe(0);
+    expect(first.pruned).toBe(false);
+    rmSync(join(dir, "log"));
+    const second = deploy({ old: "sha256:b", next: "sha256:b", fail: "up" });
+    expect(second.code).not.toBe(0);
   });
 });

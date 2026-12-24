@@ -95,6 +95,6 @@
 - [ ] **Step 2: Minta persetujuan**, lalu merge ke `main` dan push. Pastikan user sudah memutuskan soal pekerjaan SPK. Expected: `gh run watch` hijau.
 - [ ] **Step 3: User** menjadikan paket GHCR publik (atau `docker login ghcr.io` di server dengan token `read:packages`).
 - [ ] **Step 4:** Di server: buat `/opt/web/mes` (milik `rsv`), salin `deploy/*`, buat `.env` (mode 600, password acak), pasang unit systemd, `systemctl enable --now mes-deploy.timer`. Catat `docker ps` sebelum dan sesudah: container lain tidak berubah.
-- [ ] **Step 5:** Setelah deploy pertama, sekali saja: `docker compose run --rm migrate npm run db:seed` dan `... db:import-master`. Expected: `curl http://192.168.1.168:3000/api/health` → `{"ok":true}`.
-- [ ] **Step 6: User** menambah ingress + DNS tunnel ke `http://localhost:3000`, dengan kebijakan Cloudflare Access pada subdomain itu. Expected: login admin berhasil lewat HTTPS.
+- [ ] **Step 5:** Setelah deploy pertama, sekali saja: `docker compose run --rm migrate npm run db:seed` dan `... db:import-master`. Expected: di server, `curl http://127.0.0.1:3000/api/health` → `{"ok":true}`.
+- [ ] **Step 6: User** menambah ingress + DNS tunnel ke `http://127.0.0.1:3000`, dengan kebijakan Cloudflare Access pada subdomain itu. Expected: login admin berhasil lewat HTTPS.
 - [ ] **Step 7:** Push perubahan kecil; dalam beberapa menit image `app` berganti, data tetap ada. Setelah reboot (bila user mengizinkan), `app` hidup sendiri; selain itu cek `restart` policy.
