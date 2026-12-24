@@ -43,7 +43,7 @@ async function MesShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen w-full bg-background">
-      <aside className="app-bar sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r bg-card lg:flex">
+      <aside className="app-bar sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r bg-card lg:flex print:hidden">
         <div className="flex h-14 items-center justify-between border-b px-4">
           <Brand href="/mes" />
           <ThemeToggle />
@@ -82,7 +82,7 @@ async function MesShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="app-bar sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-card/85 px-4 backdrop-blur lg:hidden">
+        <header className="app-bar sticky top-0 z-40 flex h-14 items-center justify-between border-b bg-card/85 px-4 backdrop-blur lg:hidden print:hidden">
           <Brand href="/mes" />
           <div className="flex items-center gap-2">
             <ThemeToggle />

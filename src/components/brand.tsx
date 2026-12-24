@@ -1,5 +1,5 @@
+import Image from "next/image";
 import Link from "next/link";
-import { HardHat } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Brand({
@@ -13,9 +13,7 @@ export function Brand({
 }) {
   const content = (
     <>
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-        <HardHat className="size-5" />
-      </span>
+      <Image src="/logo.png" alt="" width={220} height={114} className="h-auto w-11 shrink-0" />
       <span className="flex flex-col leading-tight">
         <span className="text-sm font-semibold tracking-tight">MES Helm</span>
         {subtitle ? (
