@@ -2,10 +2,11 @@ import type { Prisma } from "@/generated/prisma/client";
 
 /**
  * Sama dengan "Reset Semua Data (kecuali master)" di Sheets: hanya tabel transaksi yang dikosongkan.
- * Data harian ikut dihapus (berbeda dari Sheets). Master, pengaturan jadwal/kapasitas, catatan selisih, akun, dan log audit dipertahankan.
+ * Data harian ikut dihapus (berbeda dari Sheets). Master, pengaturan jadwal/kapasitas, catatan selisih, template SPK, akun, dan log audit dipertahankan.
  * Urutan penting (foreign key): anak dihapus sebelum induk.
  */
 export const RESET_TABLES = [
+  ["spk", "Surat Perintah Kerja"],
   ["handlingHistory", "Riwayat penanganan"],
   ["reworkStep", "Langkah rework"],
   ["reworkScrapLog", "Log rework & scrap"],

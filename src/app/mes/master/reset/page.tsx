@@ -25,7 +25,7 @@ async function ResetContent() {
     <section className="space-y-3">
       <p className="text-sm text-muted-foreground">
         Mengosongkan data transaksi, seperti menu “Reset Semua Data (kecuali master)” di Excel. Produk, operator, warna,
-        alasan, pengaturan jadwal dan kapasitas, catatan selisih, akun, dan log audit tetap ada. Berbeda dari Excel, data harian per divisi ikut dihapus. Nomor transaksi
+        alasan, pengaturan jadwal dan kapasitas, catatan selisih, template SPK, akun, dan log audit tetap ada. Berbeda dari Excel, data harian per divisi ikut dihapus. Nomor transaksi
         mulai lagi dari 1.
       </p>
       <Card className="overflow-hidden">

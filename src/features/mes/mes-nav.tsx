@@ -9,6 +9,7 @@ import {
   CalendarCog,
   CalendarRange,
   ChartColumnBig,
+  ClipboardList,
   Disc3,
   PaintBucket,
   SprayCan,
@@ -85,6 +86,7 @@ const GROUPS: { label: string; adminOnly?: boolean; items: NavItem[] }[] = [
     label: "Perencanaan",
     items: [
       { href: "/mes/jadwal", label: "Jadwal Produksi", icon: CalendarRange },
+      { href: "/mes/spk", label: "Surat Perintah Kerja", icon: ClipboardList },
       { href: "/mes/realisasi", label: "Realisasi Harian", icon: TrendingUp },
       { href: "/mes/selisih", label: "Analisis Selisih", icon: SearchCheck },
       { href: "/mes/riwayat-selisih", label: "Riwayat Selisih", icon: History },

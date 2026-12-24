@@ -433,6 +433,44 @@ model AuditLog {
 }
 
 // ---------------------------------------------------------------------------
+// Surat Perintah Kerja
+// ---------------------------------------------------------------------------
+
+model SpkTemplate {
+  id           Int      @id @default(autoincrement())
+  name         String
+  title        String
+  numberFormat String   @map("number_format")
+  opening      String   @default("")
+  instructions String   @default("")
+  signers      String[]
+  active       Boolean  @default(true)
+
+  @@map("spk_template")
+}
+
+/// Isi template disalin saat terbit agar SPK lama tidak ikut berubah.
+model Spk {
+  id           Int      @id @default(autoincrement())
+  number       String   @unique
+  seq          Int
+  date         DateTime @db.Date
+  stage        String
+  target       Int
+  operators    String[]
+  note         String   @default("")
+  title        String
+  opening      String
+  instructions String
+  signers      String[]
+  createdBy    String   @map("created_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([stage, date])
+  @@map("spk")
+}
+
+// ---------------------------------------------------------------------------
 // Auth aplikasi (dipertahankan dari skema sebelumnya: login + RBAC pengguna)
 // ---------------------------------------------------------------------------
 
