@@ -1,0 +1,12 @@
+.git
+.github
+node_modules
+.next
+**/.env*
+.superpowers
+docs
+/contoh
+/sheet
+/migrasi
+/Logo.png
+**/*.tsbuildinfo

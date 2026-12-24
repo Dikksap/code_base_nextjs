@@ -1,0 +1,71 @@
+import { GROUP_SIZE } from './config';
+import type { ReasonInput, RshRow, RsRow, Snapshot } from './types';
+import { act, byId, isInt, num, sum } from './util';
+
+/** Alasan dan cara penanganan wajib bila ada rework atau scrap. */
+export function rsCheck(d: ReasonInput, rw: number, sc: number, errs: string[]): void {
+  if (rw > 0) { if (!d.reworkReason) errs.push('Pilih alasan rework.'); if (!d.reworkHandling) errs.push('Pilih cara penanganan rework.'); }
+  if (sc > 0) { if (!d.scrapReason) errs.push('Pilih alasan scrap.'); if (!d.scrapHandling) errs.push('Pilih rencana penanganan scrap.'); }
+}
+
+export function productLabel(S: Snapshot, id: string): string {
+  const p = byId(S.products, id);
+  return p ? `${p.name} - ${p.variant} - ${p.color}${p.size === GROUP_SIZE ? '' : ` - ${p.size}`}` : id;
+}
+
+export const rsDone = (S: Snapshot, rsId: string) => sum(S.rsh.filter((h) => act(h) && h.rsId === rsId), (h) => h.qtyDone);
+
+export type RsStatus = 'Menunggu' | 'Sebagian' | 'Selesai';
+export function rsStatus(S: Snapshot, r: RsRow): { done: number; left: number; status: RsStatus } {
+  const done = rsDone(S, r.id), left = Number(r.qty) - done;
+  return { done, left, status: left <= 0 ? 'Selesai' : done > 0 ? 'Sebagian' : 'Menunggu' };
+}
+
+/** Item rework/scrap yang masih terbuka beserta sisa unit. */
+export function rsOpen(S: Snapshot, kind?: 'Rework' | 'Scrap') {
+  const out: { row: RsRow; left: number; status: RsStatus }[] = [];
+  S.rs.filter(act).forEach((r) => {
+    if (kind && r.kind !== kind) return;
+    const s = rsStatus(S, r); if (s.left > 0) out.push({ row: r, left: s.left, status: s.status });
+  });
+  return out;
+}
+
+/** Baris log rework/scrap dari satu transaksi sumber (satu baris per jenis). ID diberikan oleh pemanggil. */
+export interface RsSource { stage: string; poId?: string; batchId?: string; productId?: string; refId: string; rework: number; scrap: number; note?: string; operatorId?: string; reasons: ReasonInput }
+export function buildRsRows(S: Snapshot, o: RsSource, newId: (n: number) => string, now: Date): RsRow[] {
+  const rows: RsRow[] = []; const label = o.productId ? productLabel(S, o.productId) : '';
+  ([['Rework', o.rework, o.reasons.reworkReason, o.reasons.reworkHandling], ['Scrap', o.scrap, o.reasons.scrapReason, o.reasons.scrapHandling]] as ['Rework' | 'Scrap', number, string | undefined, string | undefined][]).forEach(([kind, qty, reason, handling]) => {
+    if (!(qty > 0)) return;
+    rows.push({ id: newId(rows.length), timestamp: now, kind, stage: o.stage, poId: o.poId || '', batchId: o.batchId || '', productId: o.productId || '', productLabel: label, refId: o.refId, qty, reason: reason || '(tidak dicatat)', handling: handling || '(tidak dicatat)', note: o.note || '', operatorId: o.operatorId || '', status: 'AKTIF' });
+  });
+  return rows;
+}
+
+export interface PenangananInput { rsId: string; qty: unknown; result: string; note?: string; operatorId?: string }
+export function validatePenanganan(S: Snapshot, d: PenangananInput): { ok: boolean; errors: string[]; rs?: RsRow; left?: number } {
+  const rs = S.rs.filter(act).find((r) => r.id === d.rsId);
+  if (!rs) return { ok: false, errors: ['Item tidak ditemukan atau sudah dibatalkan.'] };
+  const errs: string[] = []; const left = Number(rs.qty) - rsDone(S, rs.id); const q = num(d.qty as number);
+  if (!isInt(d.qty as number) || q <= 0) errs.push('Jumlah harus bilangan bulat lebih dari 0.');
+  else if (q > left) errs.push(`Jumlah (${q}) melebihi sisa yang belum ditangani (${left} unit).`);
+  if (!d.result || !String(d.result).trim()) errs.push('Pilih/isi hasil penanganan.');
+  if (rs.kind === 'Rework') errs.push('Rework selesai otomatis saat unitnya dikembalikan ke QC 1 lewat Input Perpindahan.');
+  return { ok: errs.length === 0, errors: errs, rs, left };
+}
+
+/**
+ * Saat unit rework dikembalikan ke QC 1 (RETURN), progres rework otomatis selesai.
+ * Dialokasikan berurutan (FIFO) ke baris rework yang terbuka dari transaksi sumber perpindahan REWORK-nya.
+ */
+export function autoFromReturn(S: Snapshot, mv: { id: string; refId: string; qty: number; operatorId: string }, newId: (n: number) => string, now: Date): RshRow[] {
+  const rwMov = byId(S.mov, mv.refId); if (!rwMov || rwMov.type !== 'REWORK') return [];
+  const src = rwMov.refId; let left = Number(mv.qty); const out: RshRow[] = [];
+  S.rs.filter(act).filter((r) => r.kind === 'Rework' && r.refId === src).forEach((r) => {
+    if (left <= 0) return;
+    const alreadyAuto = sum(out.filter((h) => h.rsId === r.id), (h) => h.qtyDone);
+    const sisa = Number(r.qty) - rsDone(S, r.id) - alreadyAuto, a = Math.min(sisa, left); if (a <= 0) return; left -= a;
+    out.push({ id: newId(out.length), timestamp: now, rsId: r.id, qtyDone: a, result: 'Selesai di-rework, kembali ke QC 1', note: '', operatorId: mv.operatorId || '', refMovementId: mv.id, status: 'AKTIF' });
+  });
+  return out;
+}

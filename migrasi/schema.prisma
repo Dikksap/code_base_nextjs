@@ -1,0 +1,641 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RecordStatus {
+  ACTIVE
+  VOID
+  DRAFT
+}
+
+enum OrderStatus {
+  DRAFT
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ProcessType {
+  MAIN
+  SUPPORT
+  TERMINAL
+}
+
+enum MovementType {
+  NORMAL
+  REPAIR
+  REWORK
+  RETURN
+  ADJUSTMENT
+}
+
+enum ResultType {
+  OK
+  REPAIR
+  REWORK
+  REJECT
+}
+
+enum InventoryType {
+  SHARED_WIP
+  FINISHED_GOODS
+}
+
+enum LedgerDirection {
+  IN
+  OUT
+}
+
+enum ImportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  PARTIAL
+}
+
+model Product {
+  id          String   @id @default(uuid()) @db.Uuid
+  productCode String   @unique @map("product_code") @db.VarChar(50)
+  name        String   @db.VarChar(150)
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  skus        ProductSku[]
+
+  @@map("products")
+}
+
+model ProductVariant {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique @db.VarChar(30)
+  name      String   @db.VarChar(80)
+  isActive  Boolean  @default(true) @map("is_active")
+  skus      ProductSku[]
+
+  @@map("product_variants")
+}
+
+model Color {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique @db.VarChar(30)
+  name        String   @db.VarChar(80)
+  baseCoat    String?  @map("base_coat") @db.VarChar(100)
+  decalGroup  String?  @map("decal_group") @db.VarChar(100)
+  finishing   String?  @db.VarChar(100)
+  isActive    Boolean  @default(true) @map("is_active")
+  skus        ProductSku[]
+
+  @@map("colors")
+}
+
+model ProductSku {
+  id          String   @id @default(uuid()) @db.Uuid
+  skuCode     String   @unique @map("sku_code") @db.VarChar(60)
+  legacyCode  String?  @unique @map("legacy_code") @db.VarChar(60)
+  productId   String   @map("product_id") @db.Uuid
+  variantId   String   @map("variant_id") @db.Uuid
+  colorId     String   @map("color_id") @db.Uuid
+  size        String   @db.VarChar(20)
+  isActive    Boolean  @default(true) @map("is_active")
+  product     Product  @relation(fields: [productId], references: [id])
+  variant     ProductVariant @relation(fields: [variantId], references: [id])
+  color       Color    @relation(fields: [colorId], references: [id])
+  orders      ProductionOrder[]
+  movements   ProcessMovement[]
+  sharedLots  SharedStockLot[]
+  wipBalances WipBalance[]
+  ledger      InventoryLedger[]
+  finishedGoods FinishedGoods[]
+
+  @@unique([productId, variantId, colorId, size])
+  @@index([productId])
+  @@index([colorId])
+  @@map("product_skus")
+}
+
+model Process {
+  id          String   @id @default(uuid()) @db.Uuid
+  processCode String   @unique @map("process_code") @db.VarChar(20)
+  name        String   @db.VarChar(100)
+  sequence    Int
+  processType ProcessType @map("process_type")
+  isActive    Boolean  @default(true) @map("is_active")
+  operators   Operator[]
+  capacities  ProcessCapacity[]
+  schedules   ProductionSchedule[]
+  transactions ProductionTransaction[]
+  movementsFrom ProcessMovement[] @relation("MovementFrom")
+  movementsTo   ProcessMovement[] @relation("MovementTo")
+  qcTransactions QcTransaction[]
+  sharedLots  SharedStockLot[]
+  wipBalances WipBalance[]
+  downtime    DowntimeRecord[]
+  observations DailyProductionObservation[]
+
+  @@index([sequence])
+  @@map("processes")
+}
+
+model ProcessTransition {
+  id             String       @id @default(uuid()) @db.Uuid
+  fromProcessId  String       @map("from_process_id") @db.Uuid
+  toProcessId    String       @map("to_process_id") @db.Uuid
+  movementType   MovementType @map("movement_type")
+  isAllowed      Boolean      @default(true) @map("is_allowed")
+
+  @@unique([fromProcessId, toProcessId, movementType])
+  @@index([fromProcessId])
+  @@map("process_transitions")
+}
+
+model Operator {
+  id               String   @id @default(uuid()) @db.Uuid
+  operatorCode     String   @unique @map("operator_code") @db.VarChar(40)
+  name             String   @db.VarChar(150)
+  division         String?  @db.VarChar(100)
+  defaultProcessId String?  @map("default_process_id") @db.Uuid
+  isActive         Boolean  @default(true) @map("is_active")
+  defaultProcess   Process? @relation(fields: [defaultProcessId], references: [id])
+  productionTransactions ProductionTransaction[]
+  movements        ProcessMovement[]
+  qcTransactions   QcTransaction[]
+  stockTransactions SharedStockTransaction[]
+  allocations      SharedStockAllocation[]
+  shipments        ShipmentTransaction[]
+  downtime         DowntimeRecord[]
+
+  @@map("operators")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @db.VarChar(150)
+  email        String   @unique @db.VarChar(190)
+  passwordHash String   @map("password_hash")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  userRoles    UserRole[]
+  auditLogs    AuditLog[]
+
+  @@map("users")
+}
+
+model Role {
+  id          String @id @default(uuid()) @db.Uuid
+  name        String @unique @db.VarChar(80)
+  description String?
+  userRoles   UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id             String @id @default(uuid()) @db.Uuid
+  permissionCode String @unique @map("permission_code") @db.VarChar(100)
+  description    String?
+  roles          RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId String @map("user_id") @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model ProductionBatch {
+  id         String @id @default(uuid()) @db.Uuid
+  batchCode  String @unique @map("batch_code") @db.VarChar(50)
+  name       String? @db.VarChar(120)
+  capacity   Int?
+  isActive   Boolean @default(true) @map("is_active")
+  orders     ProductionOrder[]
+
+  @@map("production_batches")
+}
+
+model ProductionOrder {
+  id          String @id @default(uuid()) @db.Uuid
+  poNumber    String @unique @map("po_number") @db.VarChar(50)
+  batchId     String @map("batch_id") @db.Uuid
+  skuId       String @map("sku_id") @db.Uuid
+  targetQty   Int    @map("target_qty")
+  orderDate   DateTime @map("order_date") @db.Date
+  startDate   DateTime? @map("start_date") @db.Date
+  deadline    DateTime? @db.Date
+  status      OrderStatus @default(DRAFT)
+  priority    Int @default(0)
+  notes       String?
+  batch       ProductionBatch @relation(fields: [batchId], references: [id])
+  sku         ProductSku @relation(fields: [skuId], references: [id])
+  schedules   ProductionSchedule[]
+  transactions ProductionTransaction[]
+  movements   ProcessMovement[]
+  qcTransactions QcTransaction[]
+  allocations SharedStockAllocation[]
+  wipBalances WipBalance[]
+  ledger      InventoryLedger[]
+  finishedGoods FinishedGoods[]
+
+  @@index([batchId])
+  @@index([skuId])
+  @@index([status, deadline])
+  @@map("production_orders")
+}
+
+model ProductionSchedule {
+  id                 String @id @default(uuid()) @db.Uuid
+  productionOrderId  String @map("production_order_id") @db.Uuid
+  processId          String @map("process_id") @db.Uuid
+  plannedStart       DateTime? @map("planned_start")
+  plannedEnd         DateTime? @map("planned_end")
+  plannedQty         Int @map("planned_qty")
+  sequence           Int
+  productionOrder    ProductionOrder @relation(fields: [productionOrderId], references: [id], onDelete: Cascade)
+  process            Process @relation(fields: [processId], references: [id])
+
+  @@unique([productionOrderId, processId, sequence])
+  @@index([plannedStart, plannedEnd])
+  @@map("production_schedules")
+}
+
+model ProcessCapacity {
+  id                 String @id @default(uuid()) @db.Uuid
+  processId          String @map("process_id") @db.Uuid
+  capacityGroup      String? @map("capacity_group") @db.VarChar(100)
+  workerCount        Int? @map("worker_count")
+  cycleTimeMinutes   Decimal? @map("cycle_time_minutes") @db.Decimal(10,2)
+  downtimeMinutes    Decimal? @map("downtime_minutes") @db.Decimal(10,2)
+  rejectRate         Decimal? @map("reject_rate") @db.Decimal(7,4)
+  waitingHours       Decimal? @map("waiting_hours") @db.Decimal(10,2)
+  manualCapacity     Int? @map("manual_capacity")
+  capacityPerDay     Int? @map("capacity_per_day")
+  useManualCapacity  Boolean @default(false) @map("use_manual_capacity")
+  effectiveFrom      DateTime @map("effective_from") @db.Date
+  effectiveUntil     DateTime? @map("effective_until") @db.Date
+  process            Process @relation(fields: [processId], references: [id])
+
+  @@index([processId, effectiveFrom])
+  @@map("process_capacities")
+}
+
+model ProductionSetting {
+  id          String @id @default(uuid()) @db.Uuid
+  settingKey  String @unique @map("setting_key") @db.VarChar(100)
+  settingValue Json @map("setting_value") @db.JsonB
+  description String?
+
+  @@map("production_settings")
+}
+
+model ProductionHoliday {
+  id          String @id @default(uuid()) @db.Uuid
+  holidayDate DateTime @unique @map("holiday_date") @db.Date
+  description String?
+
+  @@map("production_holidays")
+}
+
+model ProductionTransaction {
+  id                String @id @default(uuid()) @db.Uuid
+  transactionNumber String @unique @map("transaction_number") @db.VarChar(60)
+  productionOrderId String @map("production_order_id") @db.Uuid
+  processId         String @map("process_id") @db.Uuid
+  operatorId        String @map("operator_id") @db.Uuid
+  qtyInput          Int @map("qty_input")
+  qtyOk             Int @default(0) @map("qty_ok")
+  qtyRepair         Int @default(0) @map("qty_repair")
+  qtyRework         Int @default(0) @map("qty_rework")
+  qtyReject         Int @default(0) @map("qty_reject")
+  occurredAt        DateTime @default(now()) @map("occurred_at")
+  status            RecordStatus @default(ACTIVE)
+  notes             String?
+  productionOrder   ProductionOrder @relation(fields: [productionOrderId], references: [id])
+  process           Process @relation(fields: [processId], references: [id])
+  operator          Operator @relation(fields: [operatorId], references: [id])
+  results           ProductionResult[]
+  movements         ProcessMovement[]
+  qcReferences      QcTransaction[]
+
+  @@index([productionOrderId, processId, occurredAt])
+  @@map("production_transactions")
+}
+
+model ProductionResult {
+  id                    String @id @default(uuid()) @db.Uuid
+  productionTransactionId String @map("production_transaction_id") @db.Uuid
+  resultType             ResultType @map("result_type")
+  quantity               Int
+  destinationProcessId   String? @map("destination_process_id") @db.Uuid
+  productionTransaction  ProductionTransaction @relation(fields: [productionTransactionId], references: [id], onDelete: Cascade)
+
+  @@index([productionTransactionId])
+  @@map("production_results")
+}
+
+model ProcessMovement {
+  id                    String @id @default(uuid()) @db.Uuid
+  movementNumber        String @unique @map("movement_number") @db.VarChar(60)
+  productionOrderId     String @map("production_order_id") @db.Uuid
+  skuId                 String @map("sku_id") @db.Uuid
+  fromProcessId         String @map("from_process_id") @db.Uuid
+  toProcessId           String @map("to_process_id") @db.Uuid
+  productionTransactionId String? @map("production_transaction_id") @db.Uuid
+  qcTransactionId       String? @map("qc_transaction_id") @db.Uuid
+  stockAllocationId     String? @map("stock_allocation_id") @db.Uuid
+  movementType          MovementType @map("movement_type")
+  quantity              Int
+  operatorId            String @map("operator_id") @db.Uuid
+  occurredAt            DateTime @default(now()) @map("occurred_at")
+  status                RecordStatus @default(ACTIVE)
+  productionOrder       ProductionOrder @relation(fields: [productionOrderId], references: [id])
+  sku                   ProductSku @relation(fields: [skuId], references: [id])
+  fromProcess           Process @relation("MovementFrom", fields: [fromProcessId], references: [id])
+  toProcess             Process @relation("MovementTo", fields: [toProcessId], references: [id])
+  productionTransaction ProductionTransaction? @relation(fields: [productionTransactionId], references: [id])
+  qcTransaction         QcTransaction? @relation(fields: [qcTransactionId], references: [id])
+  stockAllocation       SharedStockAllocation? @relation(fields: [stockAllocationId], references: [id])
+  operator              Operator @relation(fields: [operatorId], references: [id])
+
+  @@index([productionOrderId, skuId, occurredAt])
+  @@index([fromProcessId, toProcessId])
+  @@map("process_movements")
+}
+
+model QcTransaction {
+  id                    String @id @default(uuid()) @db.Uuid
+  qcNumber              String @unique @map("qc_number") @db.VarChar(60)
+  productionOrderId     String @map("production_order_id") @db.Uuid
+  processId             String @map("process_id") @db.Uuid
+  operatorId            String @map("operator_id") @db.Uuid
+  referenceProductionId String? @map("reference_production_id") @db.Uuid
+  referenceMovementId   String? @map("reference_movement_id") @db.Uuid
+  qtyCheck              Int @map("qty_check")
+  qtyPass               Int @default(0) @map("qty_pass")
+  qtyRepair             Int @default(0) @map("qty_repair")
+  qtyRework             Int @default(0) @map("qty_rework")
+  qtyReject             Int @default(0) @map("qty_reject")
+  occurredAt            DateTime @default(now()) @map("occurred_at")
+  status                RecordStatus @default(ACTIVE)
+  notes                 String?
+  productionOrder       ProductionOrder @relation(fields: [productionOrderId], references: [id])
+  process               Process @relation(fields: [processId], references: [id])
+  operator              Operator @relation(fields: [operatorId], references: [id])
+  referenceProduction   ProductionTransaction? @relation(fields: [referenceProductionId], references: [id])
+  referenceMovement     ProcessMovement? @relation(fields: [referenceMovementId], references: [id])
+  movements             ProcessMovement[]
+  defects               QcDefect[]
+  finishedGoods         FinishedGoods?
+
+  @@index([productionOrderId, processId, occurredAt])
+  @@map("qc_transactions")
+}
+
+model QcDefect {
+  id              String @id @default(uuid()) @db.Uuid
+  qcTransactionId String @map("qc_transaction_id") @db.Uuid
+  defectCode      String? @map("defect_code") @db.VarChar(50)
+  defectName      String @map("defect_name") @db.VarChar(150)
+  quantity        Int
+  notes           String?
+  qcTransaction   QcTransaction @relation(fields: [qcTransactionId], references: [id], onDelete: Cascade)
+
+  @@index([qcTransactionId])
+  @@map("qc_defects")
+}
+
+model SharedStockLot {
+  id           String @id @default(uuid()) @db.Uuid
+  stockNumber  String @unique @map("stock_number") @db.VarChar(60)
+  skuId        String? @map("sku_id") @db.Uuid
+  processId    String @map("process_id") @db.Uuid
+  stockKey     String @map("stock_key") @db.VarChar(150)
+  baseCoat     String? @map("base_coat") @db.VarChar(100)
+  decalGroup   String? @map("decal_group") @db.VarChar(100)
+  qtyProduced  Int @map("qty_produced")
+  qtyAvailable Int @map("qty_available")
+  status       RecordStatus @default(ACTIVE)
+  sku          ProductSku? @relation(fields: [skuId], references: [id])
+  process      Process @relation(fields: [processId], references: [id])
+  transactions SharedStockTransaction[]
+  allocations  SharedStockAllocation[]
+  ledger       InventoryLedger[]
+
+  @@index([processId, stockKey])
+  @@map("shared_stock_lots")
+}
+
+model SharedStockTransaction {
+  id                String @id @default(uuid()) @db.Uuid
+  transactionNumber String @unique @map("transaction_number") @db.VarChar(60)
+  stockLotId        String @map("stock_lot_id") @db.Uuid
+  operatorId        String @map("operator_id") @db.Uuid
+  transactionType   String @map("transaction_type") @db.VarChar(30)
+  quantity          Int
+  occurredAt        DateTime @default(now()) @map("occurred_at")
+  status            RecordStatus @default(ACTIVE)
+  notes             String?
+  stockLot          SharedStockLot @relation(fields: [stockLotId], references: [id])
+  operator          Operator @relation(fields: [operatorId], references: [id])
+  ledger            InventoryLedger[]
+
+  @@index([stockLotId, occurredAt])
+  @@map("shared_stock_transactions")
+}
+
+model SharedStockAllocation {
+  id                String @id @default(uuid()) @db.Uuid
+  allocationNumber  String @unique @map("allocation_number") @db.VarChar(60)
+  stockLotId        String @map("stock_lot_id") @db.Uuid
+  productionOrderId String @map("production_order_id") @db.Uuid
+  quantity          Int
+  operatorId        String @map("operator_id") @db.Uuid
+  allocatedAt       DateTime @default(now()) @map("allocated_at")
+  status            RecordStatus @default(ACTIVE)
+  stockLot          SharedStockLot @relation(fields: [stockLotId], references: [id])
+  productionOrder   ProductionOrder @relation(fields: [productionOrderId], references: [id])
+  operator          Operator @relation(fields: [operatorId], references: [id])
+  movements         ProcessMovement[]
+
+  @@index([stockLotId, productionOrderId])
+  @@map("shared_stock_allocations")
+}
+
+model WipBalance {
+  id                String @id @default(uuid()) @db.Uuid
+  productionOrderId String @map("production_order_id") @db.Uuid
+  skuId             String @map("sku_id") @db.Uuid
+  processId         String @map("process_id") @db.Uuid
+  quantity          Int
+  updatedAt         DateTime @updatedAt @map("updated_at")
+  productionOrder   ProductionOrder @relation(fields: [productionOrderId], references: [id])
+  sku               ProductSku @relation(fields: [skuId], references: [id])
+  process           Process @relation(fields: [processId], references: [id])
+
+  @@unique([productionOrderId, skuId, processId])
+  @@map("wip_balances")
+}
+
+model InventoryLedger {
+  id                       String @id @default(uuid()) @db.Uuid
+  ledgerNumber             String @unique @map("ledger_number") @db.VarChar(60)
+  skuId                    String @map("sku_id") @db.Uuid
+  productionOrderId        String? @map("production_order_id") @db.Uuid
+  inventoryType            InventoryType @map("inventory_type")
+  direction                LedgerDirection
+  quantity                 Int
+  productionTransactionId  String? @map("production_transaction_id") @db.Uuid
+  processMovementId        String? @map("process_movement_id") @db.Uuid
+  sharedStockTransactionId String? @map("shared_stock_transaction_id") @db.Uuid
+  shipmentTransactionId    String? @map("shipment_transaction_id") @db.Uuid
+  occurredAt               DateTime @default(now()) @map("occurred_at")
+  sku                      ProductSku @relation(fields: [skuId], references: [id])
+  productionOrder          ProductionOrder? @relation(fields: [productionOrderId], references: [id])
+  productionTransaction    ProductionTransaction? @relation(fields: [productionTransactionId], references: [id])
+  processMovement          ProcessMovement? @relation(fields: [processMovementId], references: [id])
+  sharedStockTransaction   SharedStockTransaction? @relation(fields: [sharedStockTransactionId], references: [id])
+  shipmentTransaction      ShipmentTransaction? @relation(fields: [shipmentTransactionId], references: [id])
+
+  @@index([skuId, occurredAt])
+  @@index([productionOrderId, inventoryType])
+  @@map("inventory_ledger")
+}
+
+model FinishedGoods {
+  id                String @id @default(uuid()) @db.Uuid
+  fgNumber          String @unique @map("fg_number") @db.VarChar(60)
+  productionOrderId String @map("production_order_id") @db.Uuid
+  skuId             String @map("sku_id") @db.Uuid
+  qcTransactionId   String @unique @map("qc_transaction_id") @db.Uuid
+  qtyProduced       Int @map("qty_produced")
+  receivedAt        DateTime @default(now()) @map("received_at")
+  status            RecordStatus @default(ACTIVE)
+  productionOrder   ProductionOrder @relation(fields: [productionOrderId], references: [id])
+  sku               ProductSku @relation(fields: [skuId], references: [id])
+  qcTransaction     QcTransaction @relation(fields: [qcTransactionId], references: [id])
+  shipments         ShipmentTransaction[]
+
+  @@index([productionOrderId, skuId])
+  @@map("finished_goods")
+}
+
+model ShipmentTransaction {
+  id                String @id @default(uuid()) @db.Uuid
+  shipmentNumber    String @unique @map("shipment_number") @db.VarChar(60)
+  finishedGoodsId   String @map("finished_goods_id") @db.Uuid
+  operatorId        String @map("operator_id") @db.Uuid
+  quantity          Int
+  destination       String? @db.VarChar(200)
+  documentReference String? @map("document_reference") @db.VarChar(100)
+  shippedAt         DateTime @default(now()) @map("shipped_at")
+  status            RecordStatus @default(ACTIVE)
+  finishedGoods     FinishedGoods @relation(fields: [finishedGoodsId], references: [id])
+  operator          Operator @relation(fields: [operatorId], references: [id])
+  ledger            InventoryLedger[]
+
+  @@index([finishedGoodsId, shippedAt])
+  @@map("shipment_transactions")
+}
+
+model DowntimeRecord {
+  id             String @id @default(uuid()) @db.Uuid
+  downtimeNumber String @unique @map("downtime_number") @db.VarChar(60)
+  processId      String @map("process_id") @db.Uuid
+  operatorId     String? @map("operator_id") @db.Uuid
+  machineName    String? @map("machine_name") @db.VarChar(120)
+  startedAt      DateTime @map("started_at")
+  endedAt        DateTime? @map("ended_at")
+  durationMinutes Int? @map("duration_minutes")
+  cause          String?
+  notes          String?
+  process        Process @relation(fields: [processId], references: [id])
+  operator       Operator? @relation(fields: [operatorId], references: [id])
+
+  @@index([processId, startedAt])
+  @@map("downtime_records")
+}
+
+model DailyProductionObservation {
+  id             String @id @default(uuid()) @db.Uuid
+  processId      String @map("process_id") @db.Uuid
+  observationDate DateTime @map("observation_date") @db.Date
+  dayType        String? @map("day_type") @db.VarChar(40)
+  qtyProcessed   Int @map("qty_processed")
+  qtyOk          Int @map("qty_ok")
+  notes          String?
+  process        Process @relation(fields: [processId], references: [id])
+
+  @@unique([processId, observationDate])
+  @@map("daily_production_observations")
+}
+
+model AuditLog {
+  id               String @id @default(uuid()) @db.Uuid
+  userId           String? @map("user_id") @db.Uuid
+  action           String @db.VarChar(80)
+  entityName       String @map("entity_name") @db.VarChar(100)
+  recordIdentifier String? @map("record_identifier") @db.VarChar(100)
+  reason           String?
+  oldValues        Json? @map("old_values") @db.JsonB
+  newValues        Json? @map("new_values") @db.JsonB
+  createdAt        DateTime @default(now()) @map("created_at")
+  user             User? @relation(fields: [userId], references: [id])
+
+  @@index([entityName, recordIdentifier])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model ImportJob {
+  id            String @id @default(uuid()) @db.Uuid
+  fileName      String @map("file_name") @db.VarChar(255)
+  fileHash      String? @map("file_hash") @db.VarChar(128)
+  status        ImportStatus @default(PENDING)
+  startedAt     DateTime? @map("started_at")
+  completedAt   DateTime? @map("completed_at")
+  totalRows     Int @default(0) @map("total_rows")
+  successfulRows Int @default(0) @map("successful_rows")
+  failedRows    Int @default(0) @map("failed_rows")
+  errors        ImportError[]
+
+  @@index([status, startedAt])
+  @@map("import_jobs")
+}
+
+model ImportError {
+  id             String @id @default(uuid()) @db.Uuid
+  importJobId    String @map("import_job_id") @db.Uuid
+  sheetName      String @map("sheet_name") @db.VarChar(100)
+  rowNumber      Int @map("row_number")
+  sourceRecordId String? @map("source_record_id") @db.VarChar(100)
+  rawData        Json? @map("raw_data") @db.JsonB
+  errorMessage   String @map("error_message")
+  importJob      ImportJob @relation(fields: [importJobId], references: [id], onDelete: Cascade)
+
+  @@index([importJobId, sheetName, rowNumber])
+  @@map("import_errors")
+}

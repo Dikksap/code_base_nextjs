@@ -35,7 +35,14 @@ export async function register(_: FormState, formData: FormData): Promise<FormSt
   }
 
   const user = await db.user.create({
-    data: { name, email, passwordHash: await hashPassword(password) },
+    data: {
+      name,
+      email,
+      passwordHash: await hashPassword(password),
+      userRoles: {
+        create: { role: { connectOrCreate: { where: { name: "USER" }, create: { name: "USER" } } } },
+      },
+    },
   });
   await createSession(user.id);
   redirect("/beranda");
@@ -47,7 +54,7 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
 
   const { email, password } = parsed.data;
   const user = await db.user.findUnique({ where: { email } });
-  if (!user || !(await verifyPassword(password, user.passwordHash))) {
+  if (!user || !user.isActive || !(await verifyPassword(password, user.passwordHash))) {
     return { message: "Email atau kata sandi salah." };
   }
 

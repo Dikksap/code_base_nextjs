@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16
+    container_name: mes-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mes
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ganti_dengan_password_kuat}
+      POSTGRES_DB: mes
+      TZ: Asia/Jakarta
+    ports:
+      - "127.0.0.1:5432:5432"   # hanya bisa diakses dari komputer ini
+    volumes:
+      - mes_pgdata:/var/lib/postgresql/data
+
+  adminer:                       # opsional: lihat data lewat http://localhost:8080
+    image: adminer
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  mes_pgdata:

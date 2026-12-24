@@ -1,12 +1,20 @@
 "use client";
 
 import { useActionState } from "react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import type { FormState } from "@/app/actions/auth";
-
-const inputClass =
-  "w-full rounded-lg border border-current/20 bg-transparent p-3 outline-none focus:border-current/60";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 type Field = { name: string; label: string; type: string; autoComplete: string };
+
+const PLACEHOLDER: Record<string, string> = {
+  name: "Nama lengkap",
+  email: "nama@perusahaan.com",
+  password: "Masukkan kata sandi",
+};
 
 export function AuthForm({
   action,
@@ -22,34 +30,34 @@ export function AuthForm({
   return (
     <form action={formAction} className="space-y-4">
       {state?.message && (
-        <p role="alert" className="text-sm text-red-600">
-          {state.message}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
       )}
       {fields.map((f) => (
-        <label key={f.name} className="block space-y-1">
-          <span className="text-sm">{f.label}</span>
-          <input
+        <div key={f.name} className="space-y-2">
+          <Label htmlFor={`auth-${f.name}`}>{f.label}</Label>
+          <Input
+            id={`auth-${f.name}`}
             type={f.type}
             name={f.name}
             required
             autoComplete={f.autoComplete}
-            className={inputClass}
+            placeholder={PLACEHOLDER[f.name]}
+            aria-invalid={Boolean(state?.errors?.[f.name])}
           />
           {state?.errors?.[f.name]?.map((e) => (
-            <span key={e} className="block text-sm text-red-600">
+            <p key={e} className="text-sm text-destructive">
               {e}
-            </span>
+            </p>
           ))}
-        </label>
+        </div>
       ))}
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-lg bg-foreground px-5 py-3 font-medium text-background disabled:opacity-60"
-      >
+      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+        {pending ? <Loader2 className="animate-spin" /> : null}
         {pending ? "Memproses…" : submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

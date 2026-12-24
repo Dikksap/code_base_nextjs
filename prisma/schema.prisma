@@ -1,3 +1,19 @@
+// Skema MES Helm + autentikasi aplikasi.
+//
+// Model MES mengikuti `contoh/web/prisma/schema.prisma` (Tahap 1): tabel
+// mengikuti sheet Google Sheets; kode (TRX-000001 dst.) tetap menjadi kunci
+// agar data lama bisa diimpor apa adanya. Waktu disimpan UTC, ditampilkan
+// Asia/Jakarta. Aturan bisnisnya ada di `src/domain/` (mesin murni, diuji
+// paritas terhadap Code.gs di `tests/`).
+//
+// Model User/Role/Session di bagian Auth adalah milik aplikasi Next.js ini
+// (login sesi cookie + RBAC Manajemen Pengguna) dan dipertahankan apa adanya;
+// model User contoh (username/passHash) tidak dipakai.
+//
+// Generator/datasource memakai gaya Prisma 7 project ini: klien dihasilkan
+// ke `src/generated/prisma`, URL dibaca dari `prisma.config.ts`
+// (DIRECT_URL/DATABASE_URL di .env), bukan dari skema.
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -7,23 +23,517 @@ datasource db {
   provider = "postgresql"
 }
 
-model User {
-  id           String    @id @default(cuid())
+// ---------------------------------------------------------------------------
+// Enum MES (contoh)
+// ---------------------------------------------------------------------------
+
+enum RecordStatus {
+  AKTIF
+  VOID
+}
+
+enum PoStatus {
+  Draft
+  Released
+  InProgress @map("In Progress")
+  Completed
+  Cancelled
+}
+
+enum MovementType {
+  NORMAL
+  REWORK
+  RETURN
+}
+
+enum QcStage {
+  QC1 @map("QC 1")
+  QC2 @map("QC 2")
+}
+
+enum RsKind {
+  Rework
+  Scrap
+}
+
+enum ReasonKind {
+  REWORK_REASON
+  REWORK_HANDLING
+  SCRAP_REASON
+  SCRAP_HANDLING
+}
+
+// ---------------------------------------------------------------------------
+// Model MES (contoh)
+// ---------------------------------------------------------------------------
+
+model Product {
+  id      String            @id // PRD-001
+  name    String
+  variant String
+  color   String
+  size    String
+  active  Boolean           @default(true)
+  pos     ProductionOrder[]
+
+  @@map("product")
+}
+
+model Process {
+  id        String     @id // P01..P10
+  name      String
+  kind      String
+  active    Boolean    @default(true)
+  operators Operator[]
+
+  @@map("process")
+}
+
+model Operator {
+  id        String  @id // OP-001
+  name      String
+  processId String  @map("process_id")
+  process   Process @relation(fields: [processId], references: [id])
+  active    Boolean @default(true)
+
+  @@map("operator")
+}
+
+/// MASTER_WARNA: pemetaan produk-varian-warna ke cat dasar dan kelompok decal.
+model Color {
+  id           Int    @id @default(autoincrement())
+  productName  String @map("product_name")
+  variant      String
+  color        String
+  baseCoat     String @map("base_coat")
+  decalGroup   String @map("decal_group")
+
+  @@unique([productName, variant, color])
+  @@map("color")
+}
+
+model ProductionOrder {
+  id        String           @id // PO-2612-004
+  batchId   String           @map("batch_id")
+  productId String           @map("product_id")
+  product   Product          @relation(fields: [productId], references: [id])
+  target    Int
+  status    PoStatus         @default(Draft)
+  createdAt DateTime         @default(now()) @map("created_at")
+  /// "Prioritas atasan": angka kecil dikerjakan lebih dulu.
+  priority  Int?
+  deadline  DateTime?        @db.Date
+  prod      ProductionEntry[]
+  movements Movement[]
+  qc        QcEntry[]
+  fg        FinishedGood[]
+
+  @@index([batchId])
+  @@map("production_order")
+}
+
+model ProductionEntry {
+  id         String       @id // TRX-000001
+  at         DateTime
+  poId       String       @map("po_id")
+  po         ProductionOrder @relation(fields: [poId], references: [id])
+  batchId    String       @map("batch_id")
+  productId  String       @map("product_id")
+  processId  String       @map("process_id")
+  operatorId String       @map("operator_id")
+  qtyInput   Int          @map("qty_input")
+  qtyOk      Int          @map("qty_ok")
+  qtyRework  Int          @map("qty_rework")
+  qtyScrap   Int          @map("qty_scrap")
+  note       String       @default("")
+  status     RecordStatus @default(AKTIF)
+  /// Terisi pada baris keluar rework.
+  cardStepId String       @default("") @map("card_step_id")
+
+  @@index([poId, processId])
+  @@index([at])
+  @@map("production_entry")
+}
+
+model Movement {
+  id          String            @id // MOV-000001
+  at          DateTime
+  poId        String            @map("po_id")
+  po          ProductionOrder   @relation(fields: [poId], references: [id])
+  batchId     String            @map("batch_id")
+  productId   String            @map("product_id")
+  fromProcess String            @map("from_process")
+  toProcess   String            @map("to_process")
+  type        MovementType
+  qty         Int
+  refId       String            @map("ref_id")
+  operatorId  String            @map("operator_id")
+  note        String            @default("")
+  status      RecordStatus      @default(AKTIF)
+
+  @@index([poId])
+  @@index([refId])
+  @@map("movement")
+}
+
+model QcEntry {
+  id         String            @id // QC-000001
+  at         DateTime
+  poId       String            @map("po_id")
+  po         ProductionOrder   @relation(fields: [poId], references: [id])
+  batchId    String            @map("batch_id")
+  productId  String            @map("product_id")
+  stage      QcStage
+  refId      String            @map("ref_id")
+  qtyCheck   Int               @map("qty_check")
+  qtyPass    Int               @map("qty_pass")
+  qtyRework  Int               @map("qty_rework")
+  qtyScrap   Int               @map("qty_scrap")
+  operatorId String            @map("operator_id")
+  note       String            @default("")
+  status     RecordStatus      @default(AKTIF)
+  cardStepId String            @default("") @map("card_step_id")
+
+  @@index([poId, stage])
+  @@map("qc_entry")
+}
+
+model FinishedGood {
+  id        String            @id // FG-000001
+  at        DateTime
+  poId      String            @map("po_id")
+  po        ProductionOrder   @relation(fields: [poId], references: [id])
+  batchId   String            @map("batch_id")
+  productId String            @map("product_id")
+  qtyFg     Int               @map("qty_fg")
+  refQcId   String            @unique @map("ref_qc_id") // satu FG per QC 2
+  label     String
+  note      String            @default("")
+  status    RecordStatus      @default(AKTIF)
+  shipments Shipment[]
+
+  @@map("finished_good")
+}
+
+model Shipment {
+  id          String       @id // SHP-000001
+  at          DateTime
+  fgId        String       @map("fg_id")
+  fg          FinishedGood @relation(fields: [fgId], references: [id])
+  poId        String       @map("po_id")
+  productId   String       @map("product_id")
+  qty         Int
+  destination String
+  docRef      String       @default("") @map("doc_ref")
+  note        String       @default("")
+  status      RecordStatus @default(AKTIF)
+
+  @@map("shipment")
+}
+
+/// Stok bersama Buffing/Basecoat/Decal (belum atas nama PO) dan Topcoat yang terikat PO.
+model SharedStock {
+  id         String       @id // POOL-000001
+  at         DateTime
+  stage      String
+  key        String
+  baseCoat   String       @map("base_coat")
+  qtyInput   Int          @map("qty_input")
+  qtyOk      Int          @map("qty_ok")
+  qtyScrap   Int          @map("qty_scrap")
+  operatorId String       @map("operator_id")
+  note       String       @default("")
+  status     RecordStatus @default(AKTIF)
+
+  @@index([stage, key])
+  @@map("shared_stock")
+}
+
+model ReworkScrapLog {
+  id         String            @id // RS-000001
+  at         DateTime
+  kind       RsKind
+  stage      String
+  poId       String            @map("po_id")
+  batchId    String            @map("batch_id")
+  productId  String            @map("product_id")
+  label      String
+  refId      String            @map("ref_id")
+  qty        Int
+  reason     String
+  handling   String
+  note       String            @default("")
+  operatorId String            @map("operator_id")
+  status     RecordStatus      @default(AKTIF)
+  history    HandlingHistory[]
+  /// Terisi = baris rework ini adalah kartu rework.
+  causeProc  String            @default("") @map("cause_proc")
+  targetProc String            @default("") @map("target_proc")
+  steps      ReworkStep[]
+
+  @@index([kind, status])
+  @@index([refId])
+  @@map("rework_scrap_log")
+}
+
+/// Satu kali pengerjaan kartu rework di satu divisi.
+model ReworkStep {
+  id          String         @id // RWS-000001
+  at          DateTime
+  cardId      String         @map("card_id")
+  card        ReworkScrapLog @relation(fields: [cardId], references: [id])
+  proc        String
+  round       Int
+  operatorId  String         @map("operator_id")
+  productId   String         @default("") @map("product_id")
+  qtyOk       Int            @map("qty_ok")
+  qtyRework   Int            @map("qty_rework")
+  qtyScrap    Int            @map("qty_scrap")
+  qtySendBack Int            @map("qty_send_back")
+  targetProc  String         @default("") @map("target_proc")
+  causeProc   String         @default("") @map("cause_proc")
+  reason      String         @default("")
+  handling    String         @default("")
+  note        String         @default("")
+  status      RecordStatus   @default(AKTIF)
+
+  @@index([cardId])
+  @@map("rework_step")
+}
+
+model HandlingHistory {
+  id            String         @id // PNG-000001
+  at            DateTime
+  rsId          String         @map("rs_id")
+  rs            ReworkScrapLog @relation(fields: [rsId], references: [id])
+  qtyDone       Int            @map("qty_done")
+  result        String
+  note          String         @default("")
+  operatorId    String         @map("operator_id")
+  refMovementId String         @default("") @map("ref_movement_id")
+  status        RecordStatus   @default(AKTIF)
+
+  @@map("handling_history")
+}
+
+model ReasonOption {
+  id     Int        @id @default(autoincrement())
+  kind   ReasonKind
+  label  String
+  active Boolean    @default(true)
+
+  @@unique([kind, label])
+  @@map("reason_option")
+}
+
+model Downtime {
+  id        Int      @id @default(autoincrement())
+  at        DateTime
+  processId String   @map("process_id")
+  minutes   Int
+  cause     String
+  note      String   @default("")
+  /// ID dari sheet (DT-000001) agar impor aman diulang.
+  code      String?  @unique
+  machine   String   @default("")
+  startTime String   @default("") @map("start_time")
+  endTime   String   @default("") @map("end_time")
+
+  @@map("downtime")
+}
+
+// ---------------------------------------------------------------------------
+// Jadwal, kapasitas, dan data harian
+// ---------------------------------------------------------------------------
+
+enum DayType {
+  HARI_PENUH
+  SABTU
+  LAINNYA
+}
+
+model ScheduleSetting {
+  id                 Int      @id @default(1)
+  startDate          DateTime @map("start_date") @db.Date
+  bufferWorkdays     Float    @map("buffer_workdays")
+  handoffWorkdays    Float    @map("handoff_workdays")
+  dryAfterBasecoat   Float    @map("dry_after_basecoat")
+  dryAfterTopcoat    Float    @map("dry_after_topcoat")
+  colorChangeMinutes Float    @map("color_change_minutes")
+  workHoursPerDay    Float    @map("work_hours_per_day")
+  overallYield       Float    @map("overall_yield")
+
+  @@map("schedule_setting")
+}
+
+model DivisionCapacity {
+  key               String @id // BUFFING, BASECOAT, DECAL_MOTIF, ...
+  legacyCapacity    Float  @map("legacy_capacity")
+  workers           Float?
+  minutesPerUnit    Float? @map("minutes_per_unit")
+  lossMinutesPerDay Float? @map("loss_minutes_per_day")
+  rejectPct         Float? @map("reject_pct")
+  waitHours         Float? @map("wait_hours")
+  knownCapacity     Float? @map("known_capacity")
+  note              String @default("")
+
+  @@map("division_capacity")
+}
+
+model CapacityFormSetting {
+  id                Int     @id @default(1)
+  useForm           Boolean @map("use_form")
+  effectiveHours    Float?  @map("effective_hours")
+  changeoverMinutes Float?  @map("changeover_minutes")
+
+  @@map("capacity_form_setting")
+}
+
+model Holiday {
+  date DateTime @id @db.Date
+  name String   @default("")
+
+  @@map("holiday")
+}
+
+model DailyCapacityLog {
+  id        Int      @id @default(autoincrement())
+  date      DateTime @db.Date
+  division  String
+  dayType   DayType  @map("day_type")
+  processed Int
+  ok        Int
+  note      String   @default("")
+
+  @@unique([date, division])
+  @@map("daily_capacity_log")
+}
+
+model VarianceNote {
+  id     Int      @id @default(autoincrement())
+  date   DateTime @db.Date
+  stage  String
+  reason String
+
+  @@unique([date, stage, reason])
+  @@map("variance_note")
+}
+
+model AuditLog {
+  id     Int      @id @default(autoincrement())
+  at     DateTime @default(now())
+  actor  String   @default("")
+  action String
+  record String
+  reason String
+  detail String   @default("")
+
+  @@index([record])
+  @@map("audit_log")
+}
+
+// ---------------------------------------------------------------------------
+// Surat Perintah Kerja
+// ---------------------------------------------------------------------------
+
+model SpkTemplate {
+  id           Int      @id @default(autoincrement())
   name         String
-  email        String    @unique
-  passwordHash String
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  title        String
+  numberFormat String   @map("number_format")
+  opening      String   @default("")
+  instructions String   @default("")
+  signers      String[]
+  active       Boolean  @default(true)
+
+  @@map("spk_template")
+}
+
+/// Isi template disalin saat terbit agar SPK lama tidak ikut berubah.
+model Spk {
+  id           Int      @id @default(autoincrement())
+  number       String   @unique
+  seq          Int
+  date         DateTime @db.Date
+  stage        String
+  target       Int
+  operators    String[]
+  note         String   @default("")
+  title        String
+  opening      String
+  instructions String
+  signers      String[]
+  createdBy    String   @map("created_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([stage, date])
+  @@map("spk")
+}
+
+// ---------------------------------------------------------------------------
+// Auth aplikasi (dipertahankan dari skema sebelumnya: login + RBAC pengguna)
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  name         String     @db.VarChar(150)
+  email        String     @unique @db.VarChar(190)
+  passwordHash String     @map("password_hash")
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  userRoles    UserRole[]
   sessions     Session[]
+
+  @@map("users")
 }
 
 model Session {
-  id        String   @id @default(cuid())
-  tokenHash String   @unique
-  userId    String
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@index([userId])
+  @@map("sessions")
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String           @unique @db.VarChar(80)
+  description String?
+  userRoles   UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id             String           @id @default(uuid()) @db.Uuid
+  permissionCode String           @unique @map("permission_code") @db.VarChar(100)
+  description    String?
+  roles          RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId String @map("user_id") @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
 }
