@@ -37,6 +37,7 @@ import {
   ShieldCheck,
   Truck,
   type LucideIcon,
+  MapPinned,
 } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,7 @@ const GROUPS: { label: string; adminOnly?: boolean; items: NavItem[] }[] = [
     items: [
       { href: "/mes", label: "Dashboard", icon: LayoutDashboard },
       { href: "/mes/monitoring-hasil-produksi", label: "Monitoring Produksi", icon: Activity },
+      { href: "/mes/papan-posisi", label: "Papan Posisi", icon: MapPinned },
     ],
   },
   {
