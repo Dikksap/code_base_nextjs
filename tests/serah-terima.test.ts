@@ -1,10 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CheckInput } from "@/domain/check";
-import type { MesEngine } from "@/domain/engine";
+import type { MesEngine, ReworkStepInput } from "@/domain/engine";
 import { poolHeld, poolStock, poolWaiting } from "@/domain/pool";
 import { cardLots } from "@/domain/rework";
 import { stageOptions } from "@/domain/stage";
 import { newEngine, passAll, stage, W } from "./helpers/pool";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/db", () => ({ db: {} }));
+const { reworkQueue } = await import("@/features/mes/queries");
 
 describe("saldo stok bersama", () => {
   it("hasil Buffing belum bisa dipakai sebelum diperiksa, tetapi mengurangi kebutuhan", () => {
@@ -116,5 +120,66 @@ describe("periksa terima", () => {
     const id = check(eng).id!;
     eng.S.rws.push({ id: "RWS-000001", timestamp: new Date("2026-12-02T00:00:00Z"), status: "AKTIF", cardId: card(eng).id, proc: "P01", round: 1, operatorId: "OP-001", productId: "", qtyOk: 22, qtyRework: 0, qtyScrap: 0, qtySendBack: 0, targetProc: "", causeProc: "", reason: "", handling: "", note: "" });
     expect(eng.cancel("check", id, "salah").errors.join(" ")).toContain("Batalkan langkah rework");
+  });
+});
+
+const step = (eng: MesEngine, proc: string, operatorId: string, over: Partial<ReworkStepInput>) =>
+  eng.submitReworkStep({ cardId: card(eng).id, proc, round: 1, operatorId, qtyOk: 0, qtyRework: 0, qtyScrap: 0, qtySendBack: 0, ...over });
+/** 22 sudah diampelas Buffing dan dicat ulang Basecoat; menunggu diperiksa Decal lagi. */
+function backAtDecal() {
+  const eng = atDecal();
+  check(eng);
+  expect(step(eng, "P01", "OP-001", { qtyOk: 22 }).errors).toEqual([]);
+  expect(step(eng, "P02", "OP-002", { qtyOk: 22 }).errors).toEqual([]);
+  return eng;
+}
+
+describe("kartu stok bersama", () => {
+  it("Buffing → Basecoat → diperiksa lagi oleh Decal", () => {
+    const eng = backAtDecal();
+    expect(poolStock(eng.S).cat.White).toBe(50);
+    expect(step(eng, "P03", "OP-003", { qtyOk: 22 }).errors).toEqual([]);
+    expect(poolStock(eng.S).cat.White).toBe(72);
+    expect(poolHeld(eng.S)).toBe(0);
+    expect([eng.S.prod, eng.S.qc]).toEqual([[], []]);
+  });
+
+  it("ditolak lagi menambah putaran tanpa kehilangan batok", () => {
+    const eng = backAtDecal();
+    expect(step(eng, "P03", "OP-003", { qtyOk: 20, qtyRework: 2, targetProc: "P02", causeProc: "P02", ...reasons }).errors).toEqual([]);
+    expect(cardLots(eng.S, card(eng))).toMatchObject([{ proc: "P02", round: 2, qty: 2 }]);
+    expect([poolStock(eng.S).cat.White, poolHeld(eng.S)]).toEqual([70, 2]);
+  });
+
+  it("menolak rework di tengah jalur", () => {
+    const eng = atDecal();
+    check(eng);
+    step(eng, "P01", "OP-001", { qtyOk: 22 });
+    expect(step(eng, "P02", "OP-002", { qtyRework: 1, targetProc: "P01", causeProc: "P01", ...reasons }).errors).toEqual(["Rework lagi hanya saat diperiksa ulang."]);
+  });
+
+  it("membebankan scrap saat diperiksa ulang ke divisi penyebab", () => {
+    const eng = backAtDecal();
+    expect(step(eng, "P03", "OP-003", { qtyScrap: 1, scrapReason: "Retak / pecah", scrapHandling: "Dibuang ke limbah" }).errors).toEqual([]);
+    expect(eng.S.rs.at(-1)).toMatchObject({ kind: "Scrap", stage: "Basecoat", qty: 1 });
+  });
+
+  it("pembatalan langkah periksa ulang mengembalikan saldo", () => {
+    const eng = backAtDecal();
+    const id = step(eng, "P03", "OP-003", { qtyOk: 22 }).id!;
+    expect(eng.cancel("rwstep", id, "salah").errors).toEqual([]);
+    expect(poolStock(eng.S).cat.White).toBe(50);
+  });
+
+  it("menolak pembatalan langkah yang hasilnya sudah dipakai", () => {
+    const eng = backAtDecal();
+    const id = step(eng, "P03", "OP-003", { qtyOk: 22 }).id!;
+    expect(stage(eng, "P03", { pick: "DG1", qty: 72 }).errors).toEqual([]);
+    expect(eng.cancel("rwstep", id, "salah").errors.join(" ")).toContain("sudah dipakai");
+  });
+
+  it("muncul di antrean pemeriksa sebagai periksa ulang", () => {
+    const eng = backAtDecal();
+    expect(reworkQueue(eng.S, "P03", new Date("2026-12-02T00:00:00Z"))).toMatchObject([{ qty: 22, pool: true, inspection: true, origin: "Stok bersama · cat dasar White" }]);
   });
 });
