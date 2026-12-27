@@ -8,7 +8,7 @@ import { act, sum } from './util';
 
 export const ROUTE = [P.BUFFING, P.BASECOAT, P.DECAL, P.TOPCOAT, P.QC1, P.ASSEMBLY, P.QC2] as const;
 const WORK: string[] = [P.BUFFING, P.BASECOAT, P.DECAL, P.TOPCOAT, P.ASSEMBLY];
-const REJECT_AT: Record<string, string> = { 'QC 1': P.QC1, 'QC 2': P.QC2, Topcoat: P.TOPCOAT, Assembly: P.ASSEMBLY };
+const REJECT_AT: Record<string, string> = { Basecoat: P.BASECOAT, Decal: P.DECAL, 'QC 1': P.QC1, 'QC 2': P.QC2, Topcoat: P.TOPCOAT, Assembly: P.ASSEMBLY };
 
 /** Proses tempat kartu selesai; "" bila tahap itu tidak boleh menolak untuk rework. */
 export const rejectPid = (stage: string): string => REJECT_AT[stage] ?? '';

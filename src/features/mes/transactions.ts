@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { CheckInput } from "@/domain/check";
 import { ID_PREFIX } from "@/domain/config";
 import { MesEngine, type Result, type ReworkStepInput } from "@/domain/engine";
 import { cloneSnap } from "@/domain/ledger";
@@ -78,7 +79,7 @@ export interface QcFormInput {
   items: (Pick<QcInput, "poId" | "batchId" | "productId" | "refId"> & { qtyCheck: number; reworkLines: ReasonLine[]; scrapLines: ReasonLine[] })[];
 }
 export type PenangananFormInput = PenangananInput & { tanggal?: string };
-export type CancelKind = "prod" | "mov" | "qc" | "ship" | "rsh" | "rwstep";
+export type CancelKind = "prod" | "mov" | "qc" | "ship" | "rsh" | "rwstep" | "check";
 
 export const submitProductionTx = (input: ProductionFormInput, actor: string) =>
   runEngineTx((eng) => eng.submitProduction(input), actor);
@@ -105,6 +106,13 @@ export const submitQcTx = ({ items, ...session }: QcFormInput, actor: string) =>
 
 export const submitReworkStepTx = (input: ReworkStepInput, actor: string) =>
   runEngineTx((eng) => eng.submitReworkStep(input), actor);
+
+export const submitCheckTx = (input: CheckInput, actor: string) =>
+  runEngineTx((eng) => {
+    const result = eng.submitCheck(input);
+    if (result.ok) eng.audit.push({ at: new Date(), action: "POOL", record: result.id!, reason: `Periksa terima ${input.stage}`, detail: `Lolos=${input.qtyPass}; Rework=${input.qtyRework}; Scrap=${input.qtyScrap}; Operator=${input.operatorId}` });
+    return result;
+  }, actor);
 
 export const submitPenangananTx = (input: PenangananFormInput, actor: string) =>
   runEngineTx((eng) => eng.submitPenanganan(input), actor);

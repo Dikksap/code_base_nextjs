@@ -1,3 +1,4 @@
+import { checkCards, planCheck, poolShortfall, type CheckInput } from './check';
 import { DUP_WINDOW_MIN, ID_PREFIX, P, PO_OPEN, QC_SOURCE_PROC } from './config';
 import { jakartaDay } from './jadwal/tanggal';
 import { cloneSnap, ledger, ledgerDelta, newErrors, nextPoStatus } from './ledger';
@@ -112,6 +113,35 @@ export class MesEngine {
     return { ok: true, id, errors: [], message: `Tersimpan: ${q} unit ${v.rs!.kind.toLowerCase()} selesai ditangani (${String(d.result).trim()}). Sisa ${v.left! - q} unit.` };
   }
 
+  /** Pemeriksaan terima stok bersama. */
+  submitCheck(d: CheckInput): Result {
+    const ctx = this.ctxFor(d.tanggal); if (!ctx) return fail([`Tanggal tidak valid: ${d.tanggal}. Pilih tanggal dari kalender.`]);
+    const plan = planCheck(this.S, d, ctx.now);
+    if (!('row' in plan)) return fail(plan.errors);
+    this.S.checks.push(plan.row);
+    this.S.rs.push(...plan.rs);
+    return { ok: true, id: plan.row.id, errors: [], message: `Tersimpan: ${plan.row.id}` };
+  }
+
+  private cancelCheck(id: string, reason: string): Result {
+    const S = this.S;
+    const row = S.checks.find((c) => c.id === id);
+    if (!row || !act(row)) return fail([`riwayat ${id} tidak ditemukan atau sudah dibatalkan.`]);
+    const cards = checkCards(S, id);
+    const steps = S.rws.filter((s) => act(s) && cards.includes(s.cardId));
+    if (steps.length) return fail([`Batalkan langkah rework-nya dulu (${steps.map((s) => s.id).join(', ')}).`]);
+    const apply = (C: Snapshot) => {
+      C.checks.forEach((c) => { if (c.id === id) c.status = 'VOID'; });
+      const rs = C.rs.filter((r) => r.refId === id).map((r) => r.id);
+      C.rsh.forEach((h) => { if (rs.includes(h.rsId)) h.status = 'VOID'; });
+      C.rs.forEach((r) => { if (rs.includes(r.id)) r.status = 'VOID'; });
+    };
+    if (poolShortfall(S, cloneSnap(S), apply)) return fail(['Hasil lolos pemeriksaan ini sudah dipakai divisi berikutnya, tidak bisa dibatalkan.']);
+    apply(S);
+    this.audit.push({ at: this.clock(), action: 'CANCEL', record: id, reason, detail: 'Status AKTIF -> VOID' });
+    return { ok: true, errors: [], message: `${id} dibatalkan.` };
+  }
+
   /** Catat pengerjaan satu kartu rework di satu divisi; di titik tolakan, unit yang lolos kembali ke alur biasa. */
   submitReworkStep(d: ReworkStepInput): Result {
     const ctx = this.ctxFor(d.tanggal); if (!ctx) return fail([`Tanggal tidak valid: ${d.tanggal}. Pilih tanggal dari kalender.`]);
@@ -201,7 +231,7 @@ export class MesEngine {
   }
 
   /** Batalkan transaksi (tanpa menghapus baris): alasan wajib, tidak boleh merusak konsistensi, riwayat ikut dibatalkan. */
-  cancel(kind: 'prod' | 'mov' | 'qc' | 'ship' | 'rsh' | 'rwstep', recordId: string, reason: string): Result {
+  cancel(kind: 'prod' | 'mov' | 'qc' | 'ship' | 'rsh' | 'rwstep' | 'check', recordId: string, reason: string): Result {
     if (!reason || !String(reason).trim()) return fail(['alasan pembatalan wajib diisi.']);
     const S = this.S, at = this.clock();
     if (kind === 'rsh') {
@@ -211,6 +241,7 @@ export class MesEngine {
       h.status = 'VOID'; this.audit.push({ at, action: 'CANCEL', record: recordId, reason: String(reason).trim(), detail: `Status AKTIF -> VOID; RS=${h.rsId}` });
       return { ok: true, errors: [], message: `${recordId} dibatalkan.` };
     }
+    if (kind === 'check') return this.cancelCheck(recordId, String(reason).trim());
     if (kind === 'rwstep') return this.cancelReworkStep(recordId, String(reason).trim());
     const rows = (kind === 'prod' ? S.prod : kind === 'mov' ? S.mov : kind === 'qc' ? S.qc : S.ship) as { id: string; status: string; poId: string }[];
     const t = rows.find((x) => x.id === recordId);
