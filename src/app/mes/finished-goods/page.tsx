@@ -1,5 +1,7 @@
 import { Suspense } from "react";
-import { PackageCheck } from "lucide-react";
+import Link from "next/link";
+import { PackageCheck, Printer, ScanBarcode } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PageLoading } from "@/components/page-loading";
 import { PageHeader } from "@/components/page-header";
 import { byId, sum, act } from "@/domain/util";
@@ -45,6 +47,20 @@ async function FinishedGoodsContent() {
         icon={PackageCheck}
         title="Finished Goods"
         description={`${num(sum(live, (l) => l.f.qtyFg))} pcs lolos QC 2, ${num(sum(live, (l) => l.sent))} terkirim, ${num(sum(live, (l) => l.left))} tersedia.`}
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link href="/mes/scan-fg">
+                <ScanBarcode /> Scan barcode
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href="/mes/label-fg">
+                <Printer /> Cetak label
+              </Link>
+            </Button>
+          </>
+        }
       />
       <Report
         title="Stok per produk dan ukuran"

@@ -199,7 +199,7 @@ model QcEntry {
 }
 
 model FinishedGood {
-  id        String            @id // FG-000001
+  id        String            @id // FG-000001 — nilai barcode pada label produk jadi
   at        DateTime
   poId      String            @map("po_id")
   po        ProductionOrder   @relation(fields: [poId], references: [id])
@@ -211,8 +211,85 @@ model FinishedGood {
   note      String            @default("")
   status    RecordStatus      @default(AKTIF)
   shipments Shipment[]
+  prints    LabelPrint[]
+  scans     FgScanLog[]
 
   @@map("finished_good")
+}
+
+/// Template label produk jadi: desain, ukuran kertas, field, dan gambar
+/// (URL/path lokal atau data URL hasil unggahan). Pola mengikuti SpkTemplate:
+/// perubahan template tidak mengubah catatan cetak yang sudah terjadi.
+model LabelTemplate {
+  id             Int      @id @default(autoincrement())
+  name           String
+  title          String
+  header         String   @default("")
+  footer         String   @default("")
+  widthMm        Float    @map("width_mm")
+  heightMm       Float    @map("height_mm")
+  accentColor    String   @default("#1f3864") @map("accent_color")
+  /// Gambar/logo label: URL http(s), path lokal (/logo.png), data URL unggahan, atau kosong.
+  imageUrl       String   @default("") @map("image_url")
+  /// Kunci field yang tampil, urutan tampil mengikuti LABEL_FIELDS di domain.
+  fields         String[]
+  showBarcodeText Boolean @default(true) @map("show_barcode_text")
+  active         Boolean  @default(true)
+  isDefault      Boolean  @default(false) @map("is_default")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  prints         LabelPrint[]
+
+  @@map("label_template")
+}
+
+/// Nomor urut terakhir barcode per (tanggal, kode produk): angka barcode
+/// mengiterasi untuk kode produk yang sama dan mulai lagi dari 001 bila
+/// tanggal berubah. Di-increment atomik (upsert) saat label dicetak.
+model FgBarcodeCounter {
+  date        String @map("date") // YYYYMMDD Asia/Jakarta
+  productCode String @map("product_code") // kode produk ternormalisasi
+  lastSeq     Int    @map("last_seq")
+
+  @@id([date, productCode])
+  @@map("fg_barcode_counter")
+}
+
+/// Catatan setiap pencetakan label (snapshot nama template saat dicetak).
+model LabelPrint {
+  id           Int           @id @default(autoincrement())
+  fgId         String        @map("fg_id")
+  fg           FinishedGood  @relation(fields: [fgId], references: [id])
+  templateId   Int?          @map("template_id")
+  template     LabelTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  templateName String        @map("template_name")
+  copies       Int
+  /// Nilai barcode yang diterbitkan untuk setiap salinan label, urut salinan.
+  barcodes     String[]      @default([])
+  printedBy    String        @map("printed_by")
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  @@index([fgId])
+  @@map("label_print")
+}
+
+/// Catatan setiap scan barcode FG (termasuk yang tidak ditemukan).
+model FgScanLog {
+  id        Int           @id @default(autoincrement())
+  /// Teks mentah hasil scan/pemindai.
+  code      String
+  /// Kode FG lama yang dikenali (FG-…), kosong bila teks scan bukan kode FG lama.
+  fgCode    String        @default("") @map("fg_code")
+  /// Barcode format batch-tanggal-kodeProduk-angka yang dikenali, atau kosong.
+  barcode   String        @default("")
+  fgId      String?       @map("fg_id")
+  fg        FinishedGood? @relation(fields: [fgId], references: [id], onDelete: SetNull)
+  found     Boolean
+  scannedBy String        @default("") @map("scanned_by")
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("fg_scan_log")
 }
 
 model Shipment {
