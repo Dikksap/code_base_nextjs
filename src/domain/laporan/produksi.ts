@@ -1,7 +1,7 @@
 import { P } from "../config";
 import { addDays, jakartaDay, weekday } from "../jadwal/tanggal";
 import { ledger } from "../ledger";
-import { poolStock } from "../pool";
+import { poolHeld, poolOutput, poolRejects, poolStock } from "../pool";
 import type { Snapshot } from "../types";
 import { act, byId, sum } from "../util";
 
@@ -73,9 +73,11 @@ export function byStage(S: Snapshot, range: Range): StageRow[] {
   // Buffing/Basecoat/Decal dikerjakan sebagai stok bersama; catatan per PO di tahap itu hanya alokasinya.
   const pooled = (stage: "Buffing" | "Basecoat" | "Decal", pid: string): StageRow => {
     const rows = S.pool.filter((r) => act(r) && r.stage === stage && inRange(r.timestamp, range));
+    const mine = <T extends { stage: string; timestamp: Date }>(list: T[]) => list.filter((x) => x.stage === stage && inRange(x.timestamp, range));
+    const bad = mine(poolRejects(S));
     return {
-      stage, input: sum(rows, (r) => r.qtyInput), ok: sum(rows, (r) => r.qtyOk),
-      rework: 0, scrap: sum(rows, (r) => r.qtyScrap), wip: bal(pid) + (poolWip[stage] ?? 0),
+      stage, input: sum(rows, (r) => r.qtyInput), ok: sum(mine(poolOutput(S)), (o) => o.qty),
+      rework: sum(bad, (b) => b.rework), scrap: sum(bad, (b) => b.scrap), wip: bal(pid) + (poolWip[stage] ?? 0) + poolHeld(S, stage),
     };
   };
   const production = (stage: string, pid: string): StageRow => {

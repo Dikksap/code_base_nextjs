@@ -13,7 +13,7 @@ import { db } from "@/lib/db";
 
 export const metadata = { title: "Riwayat & Log — MES" };
 
-const KINDS = ["Produksi", "Perpindahan", "QC", "Stok Bersama", "Finished Goods", "Pengiriman"] as const;
+const KINDS = ["Produksi", "Perpindahan", "QC", "Stok Bersama", "Periksa Terima", "Finished Goods", "Pengiriman"] as const;
 
 interface Entry {
   at: Date; kind: (typeof KINDS)[number]; id: string; poId: string; productId: string; stage: string;
@@ -41,6 +41,7 @@ async function RiwayatContent({ searchParams }: { searchParams: Promise<{ jenis?
     ...S.mov.map((r): Entry => ({ ...blank, at: r.timestamp, kind: "Perpindahan", id: r.id, poId: r.poId, productId: r.productId, stage: `${pn(r.fromProcess)} → ${pn(r.toProcess)}`, sizedBy: r.fromProcess, qty: r.qty, operatorId: r.operatorId, status: r.status, note: r.note })),
     ...S.qc.map((r): Entry => ({ at: r.timestamp, kind: "QC", id: r.id, poId: r.poId, productId: r.productId, stage: r.stage, sizedBy: r.stage, qty: r.qtyCheck, ok: r.qtyPass, rework: r.qtyRework, scrap: r.qtyScrap, operatorId: r.operatorId, status: r.status, note: r.note })),
     ...S.pool.map((r): Entry => ({ at: r.timestamp, kind: "Stok Bersama", id: r.id, poId: "", productId: "", stage: `${r.stage}${r.key ? ` · ${r.key}` : ""}`, sizedBy: r.stage, qty: r.qtyInput, ok: r.qtyOk, rework: "", scrap: r.qtyScrap, operatorId: r.operatorId, status: r.status, note: r.note })),
+    ...S.checks.map((r): Entry => ({ at: r.timestamp, kind: "Periksa Terima", id: r.id, poId: "", productId: "", stage: `Hasil ${r.stage}${r.key ? ` · ${r.key}` : ""}`, sizedBy: r.stage, qty: r.qtyPass + r.qtyRework + r.qtyScrap, ok: r.qtyPass, rework: r.qtyRework, scrap: r.qtyScrap, operatorId: r.operatorId, status: r.status, note: r.note })),
     ...S.fg.map((r): Entry => ({ ...blank, at: r.timestamp, kind: "Finished Goods", id: r.id, poId: r.poId, productId: r.productId, stage: "Lolos QC 2", sizedBy: "QC 2", qty: r.qtyFg, operatorId: "", status: r.status, note: r.note })),
     ...S.ship.map((r): Entry => ({ ...blank, at: r.timestamp, kind: "Pengiriman", id: r.id, poId: r.poId, productId: r.productId, stage: r.destination, sizedBy: "QC 2", qty: r.qty, operatorId: "", status: r.status, note: r.note })),
   ]

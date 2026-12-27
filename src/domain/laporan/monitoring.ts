@@ -2,7 +2,7 @@ import { P } from "../config";
 import { STAGES, type PerStage, zeroStages } from "../jadwal/realisasi";
 import { jakartaDay } from "../jadwal/tanggal";
 import { ledger } from "../ledger";
-import { poolStock } from "../pool";
+import { poolHeld, poolOutput, poolRejects, poolStock } from "../pool";
 import { colorLabel } from "../rs";
 import type { Snapshot } from "../types";
 import { act, byId, sum } from "../util";
@@ -58,9 +58,11 @@ export function monitoringStages(S: Snapshot, f: MonitoringFilter): StageResult[
   });
   const pooled = (stage: "Buffing" | "Basecoat" | "Decal", pid: string) => {
     const rows = pool.filter((r) => r.stage === stage);
+    const mine = <T extends { stage: string; timestamp: Date }>(list: T[]) => (f.po ? [] : list.filter((x) => x.stage === stage && inRange(x.timestamp, f)));
+    const bad = mine(poolRejects(S));
     return row(
-      stage, sum(rows, (r) => r.qtyInput), sum(rows, (r) => r.qtyOk), 0, sum(rows, (r) => r.qtyScrap),
-      bal(pid) + (poolWip[stage] ?? 0),
+      stage, sum(rows, (r) => r.qtyInput), sum(mine(poolOutput(S)), (o) => o.qty), sum(bad, (b) => b.rework), sum(bad, (b) => b.scrap),
+      bal(pid) + (poolWip[stage] ?? 0) + (f.po ? 0 : poolHeld(S, stage)),
     );
   };
   const production = (stage: string, pid: string) => {

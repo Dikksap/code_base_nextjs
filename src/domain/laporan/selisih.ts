@@ -1,3 +1,4 @@
+import { poolRejects } from "../pool";
 import { STAGES, dailyRows, type DayRow, type StageName } from "../jadwal/realisasi";
 import type { Capacity } from "../jadwal/kapasitas";
 import { dayName, jakartaDay } from "../jadwal/tanggal";
@@ -17,7 +18,7 @@ export interface SelisihInput {
 function rejects(S: Snapshot, i: number, from: string, to: string): number {
   const { name, pid } = STAGES[i]!;
   const within = (at: Date) => { const d = jakartaDay(at); return d >= from && d <= to; };
-  if (i < 3) return sum(S.pool.filter((r) => act(r) && r.stage === name && within(r.timestamp)), (r) => r.qtyScrap);
+  if (i < 3) return sum(poolRejects(S).filter((r) => r.stage === name && within(r.timestamp)), (r) => r.rework + r.scrap);
   if (name === "QC 1" || name === "QC 2") return sum(S.qc.filter((r) => act(r) && r.stage === name && within(r.timestamp)), (r) => r.qtyRework + r.qtyScrap);
   return sum(S.prod.filter((r) => act(r) && r.processId === pid && within(r.timestamp)), (r) => r.qtyRework + r.qtyScrap);
 }

@@ -93,3 +93,19 @@ export const poRemain = (S: Snapshot, po: ProductionOrder) => Math.max(0, Number
 export function openDemand(S: Snapshot, filter?: (p: ProductionOrder) => boolean): number {
   let t = 0; S.pos.forEach((p) => { if ((PO_OPEN as readonly string[]).includes(p.status) && (!filter || filter(p))) t += poRemain(S, p); }); return t;
 }
+
+export interface PoolReject { timestamp: Date; stage: PoolStage; rework: number; scrap: number }
+const STAGE_OF: Record<string, PoolStage> = { [P.BUFFING]: 'Buffing', [P.BASECOAT]: 'Basecoat', [P.DECAL]: 'Decal' };
+
+/** Rework dan scrap stok bersama per divisi penyebab: scrap pengerjaan sendiri, pemeriksaan, dan langkah kartu. */
+export function poolRejects(S: Snapshot): PoolReject[] {
+  const out: PoolReject[] = made(S.pool).filter((r) => r.qtyScrap > 0).map((r) => ({ timestamp: r.timestamp, stage: r.stage, rework: 0, scrap: r.qtyScrap }));
+  const cards = poolCards(S), cardIds = new Set(cards.map((c) => c.id));
+  const steps = S.rws.filter((s) => act(s) && cardIds.has(s.cardId));
+  const checkIds = new Set(S.checks.filter(act).map((c) => c.id));
+  for (const c of cards) if (checkIds.has(c.refId)) out.push({ timestamp: c.timestamp, stage: STAGE_OF[c.causeProc!]!, rework: c.qty, scrap: 0 });
+  for (const s of steps) if (s.qtyRework) out.push({ timestamp: s.timestamp, stage: STAGE_OF[s.causeProc]!, rework: s.qtyRework, scrap: 0 });
+  const refs = new Set([...checkIds, ...steps.map((s) => s.id)]);
+  for (const r of S.rs) if (act(r) && r.kind === 'Scrap' && r.poId === '' && refs.has(r.refId)) out.push({ timestamp: r.timestamp, stage: r.stage as PoolStage, rework: 0, scrap: r.qty });
+  return out;
+}
