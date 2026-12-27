@@ -14,7 +14,8 @@ export function proxy(request: NextRequest) {
     !hasSession &&
     (pathname.startsWith("/beranda") ||
       pathname.startsWith("/pengguna") ||
-      pathname.startsWith("/mes"))
+      pathname.startsWith("/mes") ||
+      pathname.startsWith("/divisi"))
   ) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
@@ -22,5 +23,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/beranda/:path*", "/pengguna/:path*", "/mes/:path*"],
+  matcher: ["/beranda/:path*", "/pengguna/:path*", "/mes/:path*", "/divisi/:path*"],
 };

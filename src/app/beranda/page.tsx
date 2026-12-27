@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { ArrowRight, Factory, LogOut, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, Factory, LogOut, ShieldCheck, Smartphone, Users } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -124,6 +124,28 @@ async function Beranda() {
                 <Button asChild>
                   <Link href="/mes">
                     Buka Dashboard MES
+                    <ArrowRight />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card className="flex flex-col">
+              <CardHeader className="flex-row items-start gap-4 space-y-0">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Smartphone className="size-4" />
+                </div>
+                <div className="space-y-1">
+                  <CardTitle>Halaman Divisi</CardTitle>
+                  <CardDescription>
+                    Halaman kerja tiap divisi untuk dipakai lewat HP.
+                  </CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent className="mt-auto">
+                <Button asChild variant="outline">
+                  <Link href="/divisi">
+                    Pilih Divisi
                     <ArrowRight />
                   </Link>
                 </Button>
