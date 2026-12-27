@@ -9,7 +9,7 @@ import type { StageTarget } from "@/domain/stage";
 import { num } from "@/features/laporan/format";
 import { loadPlanning } from "@/features/laporan/queries";
 import { stageTarget } from "@/features/mes/queries";
-import type { Division } from "./divisions";
+import { hasTab, type Division } from "./divisions";
 
 /** Target hari ini sebagai batang: hal pertama yang ingin diketahui divisi. */
 function Target({ name, target, checked }: { name: string; target: StageTarget; checked: boolean }) {
@@ -32,18 +32,19 @@ function Target({ name, target, checked }: { name: string; target: StageTarget; 
   );
 }
 
-function Work({ row, href, title }: { row: BoardRow; href: string; title: string }) {
+function Work({ row, slug, title }: { row: BoardRow; slug: string; title: string }) {
   const items = [
-    { label: "Menunggu diperiksa", value: row.waitingCheck },
-    { label: "Siap dikerjakan", value: row.ready },
-    { label: "Rework antre", value: row.rework },
-  ].filter((x): x is { label: string; value: number } => x.value !== null);
+    { label: "Menunggu diperiksa", value: row.waitingCheck, part: "periksa" as const },
+    // QC tidak punya tab Input; yang siap dikerjakan Assembly diisi di tab Input.
+    { label: "Siap dikerjakan", value: row.ready, part: "input" as const },
+    { label: "Rework antre", value: row.rework, part: "rework" as const },
+  ].filter((x): x is typeof x & { value: number } => x.value !== null && hasTab(slug, x.part));
   return (
     <section className="space-y-2">
       <h2 className="text-base font-semibold">{title}</h2>
       <Card className="divide-y overflow-hidden">
         {items.map((x) => (
-          <Link key={x.label} href={href} className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 hover:bg-accent">
+          <Link key={x.label} href={`/divisi/${slug}/${x.part}`} className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 hover:bg-accent">
             <span className="text-sm font-medium">{x.label}</span>
             <span className="flex items-center gap-2">
               <span className={x.value > 0 ? "text-2xl font-semibold tabular-nums" : "text-2xl tabular-nums text-muted-foreground"}>{num(x.value)}</span>
@@ -70,7 +71,7 @@ export async function DivisionBeranda({ division }: { division: Division }) {
         return (
           <div key={row.pid} className="space-y-4">
             {target ? <Target name={row.name} target={target} checked={["P01", "P02", "P03"].includes(row.pid)} /> : null}
-            <Work row={row} href={`/divisi/${division.slug}/input`} title={single ? "Yang perlu dikerjakan" : `Yang perlu dikerjakan di ${row.name}`} />
+            <Work row={row} slug={division.slug} title={single ? "Yang perlu dikerjakan" : `Yang perlu dikerjakan di ${row.name}`} />
           </div>
         );
       })}

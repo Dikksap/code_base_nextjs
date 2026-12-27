@@ -4,75 +4,76 @@ import { EmptyState } from "@/components/empty-state";
 import { pageContainerClass } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { hasilDivisi, hasilPerHari, type HasilDay } from "@/domain/laporan/divisi";
-import { dayName, fmtDay, jakartaDay } from "@/domain/jadwal/tanggal";
-import { num } from "@/features/laporan/format";
+import { hasilDivisi, rekapHasil, type Jumlah } from "@/domain/laporan/divisi";
+import { num, stamp } from "@/features/laporan/format";
 import { loadSnapshotDb } from "@/features/mes/queries";
-import type { Division } from "./divisions";
+import { hasTab, type Division } from "./divisions";
 
-const time = (at: Date) => at.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
+/** Catatan terbaru yang ditampilkan di riwayat; total tetap menghitung semuanya. */
+const RIWAYAT = 50;
 
-function Totals({ day }: { day: Pick<HasilDay, "ok" | "rework" | "scrap"> }) {
+function Row({ title, note, jumlah }: { title: string; note?: string; jumlah: Jumlah }) {
   return (
-    <Card className="grid grid-cols-3 divide-x text-center">
-      {([["OK", day.ok], ["Rework", day.rework], ["Scrap", day.scrap]] as const).map(([label, value]) => (
-        <div key={label} className="p-3">
-          <p className="text-2xl font-semibold tabular-nums">{num(value)}</p>
-          <p className="text-xs text-muted-foreground">{label}</p>
-        </div>
-      ))}
-    </Card>
+    <div className="flex items-start justify-between gap-3 px-4 py-3">
+      <div className="min-w-0">
+        <p className="text-sm font-medium break-words">{title}</p>
+        {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+      </div>
+      <div className="shrink-0 text-right tabular-nums">
+        <p className="text-base font-semibold">{num(jumlah.ok)} OK</p>
+        {jumlah.rework > 0 ? <p className="text-xs text-muted-foreground">{num(jumlah.rework)} rework</p> : null}
+        {jumlah.scrap > 0 ? <p className="text-xs text-destructive">{num(jumlah.scrap)} scrap</p> : null}
+      </div>
+    </div>
   );
 }
 
 export async function DivisionHasil({ division }: { division: Division }) {
   const S = await loadSnapshotDb();
-  const today = jakartaDay(new Date());
-  const days = hasilPerHari(hasilDivisi(S, division.pids), today);
+  const rows = hasilDivisi(S, division.pids);
+  const rekap = rekapHasil(rows);
   const operators = new Map(S.operators.map((o) => [o.id, o.name ?? o.id]));
-  const todayTotal = days.find((d) => d.day === today) ?? { ok: 0, rework: 0, scrap: 0 };
+  const next = hasTab(division.slug, "input") ? "input" : "periksa";
 
   return (
     <main className={pageContainerClass}>
       <section className="space-y-2">
-        <h1 className="text-base font-semibold">Hasil hari ini</h1>
-        <Totals day={todayTotal} />
+        <h1 className="text-base font-semibold">Total hasil produksi</h1>
+        <Card className="grid grid-cols-3 divide-x text-center">
+          {([["OK", rekap.ok], ["Rework", rekap.rework], ["Scrap", rekap.scrap]] as const).map(([label, value]) => (
+            <div key={label} className="p-3">
+              <p className="text-2xl font-semibold tabular-nums">{num(value)}</p>
+              <p className="text-xs text-muted-foreground">{label}</p>
+            </div>
+          ))}
+        </Card>
+        <p className="text-xs text-muted-foreground">Akumulasi semua catatan sejak awal.</p>
       </section>
 
-      {days.length === 0 ? (
-        <EmptyState icon={ClipboardCheck} title="Belum ada hasil dalam 7 hari" description="Hasil yang disimpan dari tab Input Produksi muncul di sini.">
+      {rows.length === 0 ? (
+        <EmptyState icon={ClipboardCheck} title="Belum ada hasil" description="Hasil yang disimpan divisi ini dijumlahkan di sini.">
           <Button asChild>
-            <Link href={`/divisi/${division.slug}/input`}>Input Produksi</Link>
+            <Link href={`/divisi/${division.slug}/${next}`}>Mulai mencatat</Link>
           </Button>
         </EmptyState>
       ) : (
-        days.map((day) => (
-          <section key={day.day} className="space-y-2">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <h2 className="text-sm font-semibold">{day.day === today ? "Hari ini" : `${dayName(day.day)}, ${fmtDay(day.day)}`}</h2>
-              <p className="text-xs text-muted-foreground tabular-nums">
-                OK {num(day.ok)}, rework {num(day.rework)}, scrap {num(day.scrap)}
-              </p>
-            </div>
+        <>
+          <section className="space-y-2">
+            <h2 className="text-sm font-semibold">Per jenis</h2>
             <Card className="divide-y">
-              {day.rows.map((r) => (
-                <div key={r.id} className="flex items-start justify-between gap-3 px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium break-words">{r.what}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {time(r.at)}, {operators.get(r.operatorId) ?? r.operatorId}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right tabular-nums">
-                    <p className="text-base font-semibold">{num(r.ok)} OK</p>
-                    {r.rework > 0 ? <p className="text-xs text-muted-foreground">{num(r.rework)} rework</p> : null}
-                    {r.scrap > 0 ? <p className="text-xs text-destructive">{num(r.scrap)} scrap</p> : null}
-                  </div>
-                </div>
-              ))}
+              {rekap.items.map((item) => <Row key={item.what} title={item.what} jumlah={item} />)}
             </Card>
           </section>
-        ))
+          <details>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Riwayat catatan</summary>
+            <Card className="divide-y">
+              {rows.slice(0, RIWAYAT).map((r) => (
+                <Row key={r.id} title={r.what} note={`${stamp(r.at)}, ${operators.get(r.operatorId) ?? r.operatorId}`} jumlah={r} />
+              ))}
+            </Card>
+            {rows.length > RIWAYAT ? <p className="pt-2 text-xs text-muted-foreground">Menampilkan {RIWAYAT} catatan terbaru dari {num(rows.length)}.</p> : null}
+          </details>
+        </>
       )}
     </main>
   );

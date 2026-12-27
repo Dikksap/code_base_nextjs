@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { Factory } from "lucide-react";
+import { Factory, RotateCcw } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
 import { PageLoading } from "@/components/page-loading";
 import { PageHeader, pageContainerClass } from "@/components/page-header";
 import { poolCauses } from "@/domain/check";
@@ -21,15 +22,18 @@ const DESCRIPTIONS: Record<string, string> = {
   P06: "Unit lolos QC 1 dibagi ke PO menurut peringkat jadwal. Perpindahan ke dan dari Assembly tercatat otomatis.",
 };
 
-export function StagePage({ proc }: { proc: string }) {
+/** `part`: hanya satu bagian (tab halaman divisi). Tanpa `part`, semua bagian tampil. */
+export type StagePart = "periksa" | "input" | "rework";
+
+export function StagePage({ proc, part }: { proc: string; part?: StagePart }) {
   return (
     <Suspense fallback={<PageLoading />}>
-      <StageContent proc={proc} />
+      <StageContent proc={proc} part={part} />
     </Suspense>
   );
 }
 
-async function StageContent({ proc }: { proc: string }) {
+async function StageContent({ proc, part }: { proc: string; part?: StagePart }) {
   const [p, colors, reasons] = await Promise.all([loadPlanning(), colorsList(), reasonsByKind()]);
   const options = stageOptions(p.S, colorMap(colors), proc);
   const target = stageTarget(p, proc);
@@ -45,12 +49,21 @@ async function StageContent({ proc }: { proc: string }) {
       }))
     : [];
 
+  const queue = reworkQueue(p.S, proc, new Date(`${p.today}T05:00:00Z`));
+  const name = options.title.replace("Input ", "");
+  const title = part === "periksa" ? `Periksa hasil ${maker}` : part === "rework" ? `Rework ${name}` : options.title;
+  const show = (x: StagePart) => !part || part === x;
+  // Kartu yang kembali untuk diperiksa ulang dikerjakan di bagian rework.
+  const reinspect = queue.filter((q) => q.inspection).reduce((t, q) => t + q.qty, 0);
+
   return (
     <main className={pageContainerClass}>
-      <PageHeader icon={Factory} title={options.title} description={DESCRIPTIONS[proc]} />
-      {maker ? <CheckForm from={maker} lots={lots} operators={options.operators} reasons={reasons} recent={recent} /> : null}
-      <StageForm proc={proc} options={options} reasons={reasons} target={target} />
-      <ReworkQueue proc={proc} items={reworkQueue(p.S, proc, new Date(`${p.today}T05:00:00Z`))} operators={options.operators} reasons={reasons} />
+      <PageHeader icon={Factory} title={title} description={!part || part === "input" ? DESCRIPTIONS[proc] : undefined} />
+      {maker && show("periksa") ? <CheckForm from={maker} lots={lots} operators={options.operators} reasons={reasons} recent={recent} /> : null}
+      {part === "periksa" && reinspect > 0 ? <p className="text-sm font-medium">{reinspect} pcs hasil rework menunggu diperiksa ulang di tab Rework.</p> : null}
+      {show("input") ? <StageForm proc={proc} options={options} reasons={reasons} target={target} /> : null}
+      {show("rework") ? <ReworkQueue proc={proc} items={queue} operators={options.operators} reasons={reasons} /> : null}
+      {part === "rework" && !queue.length ? <EmptyState icon={RotateCcw} title="Tidak ada antrean rework" description="Helm yang dikirim ke divisi ini untuk dikerjakan ulang muncul di sini." /> : null}
     </main>
   );
 }

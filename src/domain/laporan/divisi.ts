@@ -1,6 +1,5 @@
 /** Hasil produksi satu divisi: apa yang dicatat divisi itu, untuk tab "Hasil Produksi". */
 import { P } from "../config";
-import { addDays, jakartaDay } from "../jadwal/tanggal";
 import { poolOrigin } from "../pool";
 import { isCard, isPoolCard, rejectPid } from "../rework";
 import { colorLabel } from "../rs";
@@ -8,7 +7,6 @@ import type { Snapshot } from "../types";
 import { act, sum } from "../util";
 
 export interface HasilRow { id: string; at: Date; what: string; operatorId: string; ok: number; rework: number; scrap: number }
-export interface HasilDay { day: string; ok: number; rework: number; scrap: number; rows: HasilRow[] }
 
 /** Divisi stok bersama: nama di tabel pool dan sebutan kuncinya. */
 const POOL: Record<string, { stage: string; keyLabel: string }> = {
@@ -51,16 +49,15 @@ export function hasilDivisi(S: Snapshot, pids: string[]): HasilRow[] {
   return rows.sort((a, b) => b.at.getTime() - a.at.getTime() || b.id.localeCompare(a.id));
 }
 
-/** Kelompokkan per tanggal Jakarta, `days` hari terakhir sampai `today`. Urutan baris dipertahankan. */
-export function hasilPerHari(rows: HasilRow[], today: string, days = 7): HasilDay[] {
-  const from = addDays(today, 1 - days);
-  const byDay = new Map<string, HasilRow[]>();
-  for (const r of rows) {
-    const day = jakartaDay(r.at);
-    if (day < from || day > today) continue;
-    byDay.set(day, [...(byDay.get(day) ?? []), r]);
-  }
-  return [...byDay].sort(([a], [b]) => b.localeCompare(a)).map(([day, list]) => ({
-    day, rows: list, ok: sum(list, (r) => r.ok), rework: sum(list, (r) => r.rework), scrap: sum(list, (r) => r.scrap),
-  }));
+export interface Jumlah { ok: number; rework: number; scrap: number }
+export interface Rekap extends Jumlah { items: (Jumlah & { what: string })[] }
+
+const jumlah = (rows: HasilRow[]): Jumlah => ({ ok: sum(rows, (r) => r.ok), rework: sum(rows, (r) => r.rework), scrap: sum(rows, (r) => r.scrap) });
+
+/** Akumulasi semua catatan, total dan per jenis pekerjaan (OK terbanyak dulu). */
+export function rekapHasil(rows: HasilRow[]): Rekap {
+  const byWhat = new Map<string, HasilRow[]>();
+  for (const r of rows) byWhat.set(r.what, [...(byWhat.get(r.what) ?? []), r]);
+  const items = [...byWhat].map(([what, list]) => ({ what, ...jumlah(list) }));
+  return { ...jumlah(rows), items: items.sort((a, b) => b.ok - a.ok || a.what.localeCompare(b.what)) };
 }

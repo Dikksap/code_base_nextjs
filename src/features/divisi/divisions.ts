@@ -12,8 +12,16 @@ export const DIVISIONS: Division[] = [
 
 export const findDivision = (slug: string): Division | undefined => DIVISIONS.find((d) => d.slug === slug);
 
-export const divisionTabs = (slug: string) => [
-  { href: `/divisi/${slug}`, label: "Beranda" },
-  { href: `/divisi/${slug}/input`, label: "Input Produksi" },
-  { href: `/divisi/${slug}/hasil`, label: "Hasil Produksi" },
-];
+export type TabPart = "beranda" | "periksa" | "input" | "rework" | "hasil";
+const LABELS: Record<TabPart, string> = { beranda: "Beranda", periksa: "Periksa", input: "Input", rework: "Rework", hasil: "Hasil" };
+/** Divisi yang memeriksa hasil divisi sebelumnya sebelum bisa dikerjakan. */
+const CHECKS = ["basecoat", "decal", "topcoat", "qc"];
+
+/** QC tidak punya input produksi; Buffing dan Assembly tidak punya pemeriksaan terima. */
+export const hasTab = (slug: string, part: TabPart) =>
+  part === "periksa" ? CHECKS.includes(slug) : part === "input" ? slug !== "qc" : true;
+
+export const divisionTabs = (slug: string) =>
+  (Object.keys(LABELS) as TabPart[])
+    .filter((part) => hasTab(slug, part))
+    .map((part) => ({ part, label: LABELS[part], href: part === "beranda" ? `/divisi/${slug}` : `/divisi/${slug}/${part}` }));

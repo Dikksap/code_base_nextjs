@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, ClipboardCheck, House, SquarePen } from "lucide-react";
+import { ArrowLeft, ChartColumn, ClipboardCheck, House, RotateCcw, SquarePen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { divisionTabs, findDivision } from "./divisions";
 
-const ICONS = [House, SquarePen, ClipboardCheck];
+const ICONS = { beranda: House, periksa: ClipboardCheck, input: SquarePen, rework: RotateCcw, hasil: ChartColumn };
 
 const useDivision = () => findDivision(usePathname().split("/")[2] ?? "");
 
@@ -24,19 +24,20 @@ export function DivisionTitle() {
   );
 }
 
-/** Tiga tab di bawah layar, dalam jangkauan ibu jari. */
+/** Tab di bawah layar, dalam jangkauan ibu jari. */
 export function DivisionTabs() {
   const pathname = usePathname();
   const division = useDivision();
   if (!division) return null;
+  const tabs = divisionTabs(division.slug);
   return (
     <nav aria-label="Menu divisi" className="app-bar fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] print:hidden">
-      <ul className="mx-auto grid max-w-3xl grid-cols-3">
-        {divisionTabs(division.slug).map((tab, i) => {
+      <ul className="mx-auto flex max-w-3xl">
+        {tabs.map((tab) => {
           const active = pathname === tab.href;
-          const Icon = ICONS[i]!;
+          const Icon = ICONS[tab.part];
           return (
-            <li key={tab.href}>
+            <li key={tab.href} className="min-w-0 flex-1">
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}

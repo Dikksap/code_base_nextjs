@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import { hasilDivisi, hasilPerHari, type HasilRow } from "@/domain/laporan/divisi";
+import { hasilDivisi, rekapHasil, type HasilRow } from "@/domain/laporan/divisi";
 import { DIVISIONS, divisionTabs, findDivision } from "@/features/divisi/divisions";
 import { config, proxy } from "@/proxy";
 import { newEngine, passAll, stage } from "./helpers/pool";
@@ -14,12 +14,15 @@ describe("daftar divisi", () => {
     expect(findDivision("gudang")).toBeUndefined();
   });
 
-  it("tiap divisi punya tiga tab", () => {
-    expect(divisionTabs("decal")).toEqual([
-      { href: "/divisi/decal", label: "Beranda" },
-      { href: "/divisi/decal/input", label: "Input Produksi" },
-      { href: "/divisi/decal/hasil", label: "Hasil Produksi" },
-    ]);
+  it.each([
+    ["buffing", ["", "input", "rework", "hasil"]],
+    ["basecoat", ["", "periksa", "input", "rework", "hasil"]],
+    ["decal", ["", "periksa", "input", "rework", "hasil"]],
+    ["topcoat", ["", "periksa", "input", "rework", "hasil"]],
+    ["assembly", ["", "input", "rework", "hasil"]],
+    ["qc", ["", "periksa", "rework", "hasil"]],
+  ])("tab %s sesuai pekerjaannya", (slug, parts) => {
+    expect(divisionTabs(slug).map((t) => t.href)).toEqual(parts.map((p) => `/divisi/${slug}${p && `/${p}`}`));
   });
 });
 
@@ -42,14 +45,18 @@ describe("hasil produksi divisi", () => {
     expect(hasilDivisi(eng.S, ["P01"])).toEqual([]);
   });
 
-  it("mengelompokkan per tanggal Jakarta, tujuh hari terakhir", () => {
-    const row = (id: string, at: string, ok: number): HasilRow => ({ id, at: new Date(at), what: "x", operatorId: "OP-001", ok, rework: 1, scrap: 0 });
-    const days = hasilPerHari(
-      [row("c", "2026-12-07T18:00:00Z", 5), row("b", "2026-12-07T01:00:00Z", 3), row("a", "2026-12-01T01:00:00Z", 9)],
-      "2026-12-08",
-    );
-    // 18:00Z = 01:00 WIB hari berikutnya; 1 Desember di luar tujuh hari.
-    expect(days.map((d) => [d.day, d.ok, d.rework, d.rows.length])).toEqual([["2026-12-08", 5, 1, 1], ["2026-12-07", 3, 1, 1]]);
+  it("menjumlahkan semua catatan, tanpa batas tanggal, per jenis pekerjaan", () => {
+    const row = (id: string, what: string, ok: number, at: string): HasilRow => ({ id, at: new Date(at), what, operatorId: "OP-001", ok, rework: 1, scrap: 2 });
+    const rekap = rekapHasil([
+      row("c", "Cat dasar White", 5, "2026-12-07T01:00:00Z"),
+      row("b", "Cat dasar Black", 20, "2026-06-01T01:00:00Z"),
+      row("a", "Cat dasar White", 9, "2025-01-01T01:00:00Z"),
+    ]);
+    expect([rekap.ok, rekap.rework, rekap.scrap]).toEqual([34, 3, 6]);
+    expect(rekap.items).toEqual([
+      { what: "Cat dasar Black", ok: 20, rework: 1, scrap: 2 },
+      { what: "Cat dasar White", ok: 14, rework: 2, scrap: 4 },
+    ]);
   });
 });
 

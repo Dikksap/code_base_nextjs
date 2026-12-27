@@ -1,20 +1,22 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
-import { DIVISIONS, findDivision, type Division } from "./divisions";
+import { DIVISIONS, findDivision, hasTab, type Division, type TabPart } from "./divisions";
 
 export type DivisionParams = { params: Promise<{ divisi: string }> };
 
 export const divisionStaticParams = () => DIVISIONS.map((d) => ({ divisi: d.slug }));
 
-async function Resolve({ params, render }: DivisionParams & { render: (d: Division) => React.ReactNode }) {
+type Props = DivisionParams & { part?: TabPart; render: (d: Division) => React.ReactNode };
+
+async function Resolve({ params, part = "beranda", render }: Props) {
   const division = findDivision((await params).divisi);
-  if (!division) notFound();
+  if (!division || !hasTab(division.slug, part)) notFound();
   return render(division);
 }
 
-/** Baca divisi dari alamat di dalam <Suspense>; alamat yang tidak dikenal menjadi 404. */
-export function DivisionRoute(props: DivisionParams & { render: (d: Division) => React.ReactNode }) {
+/** Baca divisi dari alamat di dalam <Suspense>; divisi atau tab yang tidak ada menjadi 404. */
+export function DivisionRoute(props: Props) {
   return (
     <Suspense fallback={<PageLoading />}>
       <Resolve {...props} />

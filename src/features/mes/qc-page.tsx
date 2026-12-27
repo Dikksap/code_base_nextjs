@@ -15,16 +15,16 @@ import {
   reworkQueue,
 } from "./queries";
 
-/** `history={false}`: tanpa daftar "QC Terakhir" (halaman divisi punya tab Hasil Produksi). */
-export function QcPageView({ history = true }: { history?: boolean }) {
+/** `part`: hanya satu bagian (tab halaman divisi). Tanpa `part`, semua bagian dan "QC Terakhir" tampil. */
+export function QcPageView({ part }: { part?: "periksa" | "rework" }) {
   return (
     <Suspense fallback={<PageLoading />}>
-      <QcContent history={history} />
+      <QcContent part={part} />
     </Suspense>
   );
 }
 
-async function QcContent({ history }: { history: boolean }) {
+async function QcContent({ part }: { part?: "periksa" | "rework" }) {
   const S = await loadSnapshotDb();
   const reasons = await reasonsByKind();
   const recent: QcRowView[] = [...S.qc]
@@ -47,22 +47,28 @@ async function QcContent({ history }: { history: boolean }) {
     <main className={pageContainerClass}>
       <PageHeader
         icon={ShieldCheck}
-        title="Quality Control"
+        title={part === "rework" ? "Rework QC" : "Quality Control"}
         description="QC 1 memeriksa hasil Topcoat, QC 2 memeriksa hasil Assembly; yang lolos QC 2 menjadi Finished Goods. Helm rework diperiksa di Antrean rework."
       />
 
-      <QcForm
-        queue={qcQueue(S)}
-        operators={S.operators.filter((o) => o.active)}
-        reasons={reasons}
-        unmoved={movementQueue(S).filter((m) => m.toProcess === P.QC1).reduce((t, m) => t + m.remaining, 0)}
-      />
+      {part !== "rework" ? (
+        <QcForm
+          queue={qcQueue(S)}
+          operators={S.operators.filter((o) => o.active)}
+          reasons={reasons}
+          unmoved={movementQueue(S).filter((m) => m.toProcess === P.QC1).reduce((t, m) => t + m.remaining, 0)}
+        />
+      ) : null}
 
-      {[P.QC1, P.QC2].map((proc) => (
+      {part !== "periksa" ? [P.QC1, P.QC2].map((proc) => (
         <ReworkQueue key={proc} proc={proc} items={reworkQueue(S, proc, new Date())} operators={S.operators.filter((o) => o.active && o.processId === proc)} reasons={reasons} />
-      ))}
+      )) : null}
 
-      {history ? (
+      {part === "rework" && ![P.QC1, P.QC2].some((proc) => reworkQueue(S, proc, new Date()).length) ? (
+        <EmptyState icon={History} title="Tidak ada antrean rework" description="Helm rework yang perlu diperiksa QC muncul di sini." />
+      ) : null}
+
+      {!part ? (
         <section className="space-y-3">
           <div className="flex items-center gap-2">
             <History className="size-4 text-muted-foreground" />
