@@ -18,6 +18,7 @@ export const RESET_TABLES = [
   ["qcEntry", "QC"],
   ["movement", "Perpindahan"],
   ["productionEntry", "Produksi"],
+  ["poolCheck", "Pemeriksaan serah terima"],
   ["sharedStock", "Stok bersama"],
   ["downtime", "Downtime"],
   ["dailyCapacityLog", "Data harian per divisi"],

@@ -321,9 +321,29 @@ model SharedStock {
   operatorId String       @map("operator_id")
   note       String       @default("")
   status     RecordStatus @default(AKTIF)
+  /// Terisi = hasilnya baru bisa dipakai setelah diperiksa penerima (`pool_check`).
+  needsCheck Boolean      @default(false) @map("needs_check")
 
   @@index([stage, key])
   @@map("shared_stock")
+}
+
+/// Pemeriksaan terima stok bersama. `stage` = divisi pembuat.
+model PoolCheck {
+  id         String       @id // PRK-000001
+  at         DateTime
+  stage      String
+  key        String
+  baseCoat   String       @map("base_coat")
+  qtyPass    Int          @map("qty_pass")
+  qtyRework  Int          @map("qty_rework")
+  qtyScrap   Int          @map("qty_scrap")
+  operatorId String       @map("operator_id")
+  note       String       @default("")
+  status     RecordStatus @default(AKTIF)
+
+  @@index([stage, key])
+  @@map("pool_check")
 }
 
 model ReworkScrapLog {

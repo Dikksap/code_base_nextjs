@@ -25,11 +25,16 @@ export interface RshRow extends Base { rsId: string; qtyDone: number; result: st
 export interface ReworkStepRow extends Base { cardId: string; proc: string; round: number; operatorId: string; productId: string; qtyOk: number; qtyRework: number; qtyScrap: number; qtySendBack: number; targetProc: string; causeProc: string; reason: string; handling: string; note: string }
 
 /** Stok bersama (Buffing/Basecoat/Decal belum atas nama PO; PO terikat di Topcoat). */
-export interface PoolRow extends Base { stage: 'Buffing' | 'Basecoat' | 'Decal' | 'Topcoat'; key: string; baseCoat: string; qtyInput: number; qtyOk: number; qtyScrap: number; operatorId: string; note: string }
+export interface PoolRow extends Base { stage: 'Buffing' | 'Basecoat' | 'Decal' | 'Topcoat'; key: string; baseCoat: string; qtyInput: number; qtyOk: number; qtyScrap: number; operatorId: string; note: string; needsCheck?: boolean }
+
+/** Divisi yang hasilnya masuk stok bersama dan diperiksa penerimanya. */
+export type PoolStage = 'Buffing' | 'Basecoat' | 'Decal';
+/** Pemeriksaan terima atas hasil stok bersama; `stage` = divisi pembuat. */
+export interface PoolCheckRow extends Base { stage: PoolStage; key: string; baseCoat: string; qtyPass: number; qtyRework: number; qtyScrap: number; operatorId: string; note: string }
 
 export interface Snapshot {
   products: Product[]; processes: ProcessDef[]; operators: Operator[]; pos: ProductionOrder[];
-  prod: ProdRow[]; mov: MovRow[]; qc: QcRow[]; fg: FgRow[]; ship: ShipRow[]; rs: RsRow[]; rsh: RshRow[]; pool: PoolRow[]; rws: ReworkStepRow[];
+  prod: ProdRow[]; mov: MovRow[]; qc: QcRow[]; fg: FgRow[]; ship: ShipRow[]; rs: RsRow[]; rsh: RshRow[]; pool: PoolRow[]; rws: ReworkStepRow[]; checks: PoolCheckRow[];
 }
 
 /** Satu alasan beserta jumlah unitnya; dipakai bila rework/scrap terdiri dari beberapa alasan. */

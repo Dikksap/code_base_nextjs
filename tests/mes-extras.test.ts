@@ -58,7 +58,7 @@ function baseSnapshot(): Snapshot {
     ],
     ship: [],
     rs: [],
-    rsh: [], rws: [],
+    rsh: [], rws: [], checks: [],
     pool: [],
   };
 }

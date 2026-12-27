@@ -16,7 +16,7 @@ function snap(): Snapshot {
     prod: procs.map((p, i) => ({ ...base, id: `TRX-${i + 1}`, processId: p, qtyInput: 10, qtyOk: 10, qtyRework: 0, qtyScrap: 0 })),
     mov: procs.map((p, i) => ({ ...base, id: `MOV-${i + 1}`, fromProcess: p, toProcess: `P0${i + 2}`, type: "NORMAL" as const, qty: 10, refId: `TRX-${i + 1}` })),
     qc: [{ ...base, id: "QC-1", stage: "QC 1", refId: "TRX-4", qtyCheck: 10, qtyPass: 7, qtyRework: 3, qtyScrap: 0 }],
-    fg: [], ship: [], pool: [], rsh: [], rws: [],
+    fg: [], ship: [], pool: [], rsh: [], rws: [], checks: [],
     rs: [{ ...base, id: "RS-1", kind: "Rework", stage: "QC 1", productLabel: "", refId: "QC-1", qty: 3, reason: "a", handling: "b", causeProc: "P02", targetProc: "P02" }],
   };
 }

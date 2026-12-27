@@ -16,7 +16,7 @@ const empty = (): Snapshot => ({
   processes: PROCS.map((name, i) => ({ id: `P0${i + 1}`, name, kind: name.startsWith("QC") ? "QC" : "Produksi", active: true })),
   operators: PROCS.map((name, i) => ({ id: `OP-00${i + 1}`, name, processId: `P0${i + 1}`, active: true })),
   pos: [{ ...base, id: PO, target: 10, status: "Released" }],
-  prod: [], mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [], rws: [],
+  prod: [], mov: [], qc: [], fg: [], ship: [], rs: [], rsh: [], pool: [], rws: [], checks: [],
 });
 
 /** `gap`: jarak antar jam; bawaan 11 menit, di luar jendela pemeriksaan duplikat. */
