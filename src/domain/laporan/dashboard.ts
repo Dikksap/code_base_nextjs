@@ -30,7 +30,7 @@ export function dashboard(S: Snapshot, f: DashboardFilter, downtime: { day: stri
   const prod = prodAll.filter((r) => inRange(r.timestamp, f));
   const qc = mine(S.qc).filter((r) => inRange(r.timestamp, f));
   const ledgers = pos.map((po) => ledger(S, po.id));
-  const pool = poolStock(S.pool);
+  const pool = poolStock(S);
 
   const target = sum(pos.filter((p) => p.status !== "Cancelled" && p.status !== "Draft"), (p) => p.target);
   const fg = sum(fgAll.filter((r) => inRange(r.timestamp, f)), (r) => r.qtyFg);

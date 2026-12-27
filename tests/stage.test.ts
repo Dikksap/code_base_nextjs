@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MesEngine } from "@/domain/engine";
 import { ledger } from "@/domain/ledger";
+import { passAll } from "./helpers/pool";
 import { colorMap, runStage, stageOptions, type StageInput } from "@/domain/stage";
 import type { PoStatus, Snapshot } from "@/domain/types";
 import golden from "./fixtures/golden_stage.json";
@@ -43,7 +44,11 @@ function replay() {
   const eng = new MesEngine(emptySnapshot(), clock);
   const results = golden.steps.map((step) => {
     const d = step.input as Raw;
-    if (step.kind === "stage") return runStage(eng, W, stageInput(d), rank, clock);
+    if (step.kind === "stage") {
+      const res = runStage(eng, W, stageInput(d), rank, clock);
+      if (res.ok) passAll(eng);
+      return res;
+    }
     const base = { poId: String(d.PO_ID), batchId: String(d.Batch_ID), productId: String(d.Product_ID), operatorId: String(d.Operator_ID), note: "" };
     if (step.kind === "movement") {
       return eng.submitMovement({ ...base, fromProcess: String(d.From_Process), toProcess: String(d.To_Process), type: String(d.Movement_Type), refId: String(d.Reference_Transaction_ID), qty: d.Qty as number });
@@ -96,8 +101,11 @@ describe("penolakan dan atomik", () => {
   const supplied = () => {
     tick = 0;
     const eng = new MesEngine(emptySnapshot(), clock);
-    const run = (proc: string, over: Partial<StageInput>) =>
-      runStage(eng, W, { proc, operatorId: `OP-00${Number(proc.slice(1))}`, qty: 40, ...over }, rank, clock);
+    const run = (proc: string, over: Partial<StageInput>) => {
+      const res = runStage(eng, W, { proc, operatorId: `OP-00${Number(proc.slice(1))}`, qty: 40, ...over }, rank, clock);
+      if (res.ok) passAll(eng);
+      return res;
+    };
     expect(run("P01", {}).ok).toBe(true);
     expect(run("P02", { pick: "Black" }).ok).toBe(true);
     expect(run("P03", { pick: "Decal BOB" }).ok).toBe(true);

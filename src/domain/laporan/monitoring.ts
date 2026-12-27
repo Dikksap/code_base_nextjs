@@ -47,7 +47,7 @@ export function monitoringStages(S: Snapshot, f: MonitoringFilter): StageResult[
   const pool = poolRows(S, f);
   const ledgers = (f.po ? S.pos.filter((po) => po.id === f.po) : S.pos).map((po) => ledger(S, po.id));
   const bal = (pid: string) => sum(ledgers, (l) => l.bal[pid] ?? 0);
-  const stock = f.po ? null : poolStock(S.pool);
+  const stock = f.po ? null : poolStock(S);
   const poolWip: Record<string, number> = {
     Buffing: stock?.buf ?? 0,
     Basecoat: stock ? sum(Object.values(stock.cat), (v) => v) : 0,

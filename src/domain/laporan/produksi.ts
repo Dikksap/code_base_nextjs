@@ -66,7 +66,7 @@ export function byStage(S: Snapshot, range: Range): StageRow[] {
   const qc = S.qc.filter((r) => act(r) && inRange(r.timestamp, range));
   const ledgers = S.pos.map((po) => ledger(S, po.id));
   const bal = (pid: string) => sum(ledgers, (l) => l.bal[pid] ?? 0);
-  const pool = poolStock(S.pool);
+  const pool = poolStock(S);
   const poolWip: Record<string, number> = {
     Buffing: pool.buf, Basecoat: sum(Object.values(pool.cat), (v) => v), Decal: sum(Object.values(pool.decal), (v) => v),
   };
