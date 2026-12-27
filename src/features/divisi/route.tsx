@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/page-loading";
@@ -12,6 +13,8 @@ type Props = DivisionParams & { part?: TabPart; render: (d: Division) => React.R
 async function Resolve({ params, part = "beranda", render }: Props) {
   const division = findDivision((await params).divisi);
   if (!division || !hasTab(division.slug, part)) notFound();
+  // generateStaticParams membuat isi ikut diprerender; data dan jam harus dibaca saat ada permintaan.
+  await io();
   return render(division);
 }
 

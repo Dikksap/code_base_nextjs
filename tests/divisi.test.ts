@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import { hasilDivisi, rekapHasil, type HasilRow } from "@/domain/laporan/divisi";
@@ -68,5 +69,15 @@ describe("akses", () => {
 
   it("matcher proxy mencakup /divisi", () => {
     expect(config.matcher).toContain("/divisi/:path*");
+  });
+});
+
+describe("isi halaman divisi", () => {
+  // Cache Components: isi membaca jam (mis. loadPlanning), jadi tidak boleh ikut diprerender.
+  it("ditunda ke waktu permintaan sebelum dirender", () => {
+    const source = readFileSync("src/features/divisi/route.tsx", "utf8");
+    const wait = source.indexOf("await io()");
+    expect(wait).toBeGreaterThan(-1);
+    expect(wait).toBeLessThan(source.indexOf("return render("));
   });
 });
