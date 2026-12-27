@@ -49,7 +49,9 @@ function Row({ proc, item, operatorId, reasons }: { proc: string; item: ReworkQu
   const [errors, setErrors] = useState<string[]>([]);
   const [d, setD] = useState(EMPTY);
   const set = (patch: Partial<typeof EMPTY>) => setD((x) => ({ ...x, ...patch }));
-  const inspection = proc === P.QC1 || proc === P.QC2;
+  const inspection = proc === P.QC1 || proc === P.QC2 || item.inspection;
+  // Kartu stok bersama hanya boleh ditolak lagi saat diperiksa ulang.
+  const canReject = item.pool ? item.inspection : INSPECTS.includes(proc);
   const earlier = workProcs(proc).filter((w) => w < proc);
   const [ok, rework, scrap, back] = [num(d.ok), num(d.rework), num(d.scrap), num(d.back)];
   const size = item.sizes.length === 1 ? item.sizes[0]! : d.size;
@@ -87,6 +89,7 @@ function Row({ proc, item, operatorId, reasons }: { proc: string; item: ReworkQu
       <ErrorList errors={errors} />
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
         <span className="font-semibold">{item.cardId}</span>
+        {item.inspection ? <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">Periksa ulang</span> : null}
         <span>{item.origin}</span>
         <span className="text-muted-foreground">
           Ditolak di {item.rejectStage} · penyebab {procName(item.causeProc)} · <strong>{item.qty} pcs</strong> · umur {item.ageDays} hari · putaran {item.round}
@@ -94,9 +97,9 @@ function Row({ proc, item, operatorId, reasons }: { proc: string; item: ReworkQu
       </p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Qty label={inspection ? "Lolos" : "Selesai"} value={d.ok} max={item.qty} onChange={(ok) => set({ ok })} />
-        {INSPECTS.includes(proc) ? <Qty label="Rework lagi" value={d.rework} max={item.qty} onChange={(rework) => set({ rework })} /> : null}
+        {canReject ? <Qty label="Rework lagi" value={d.rework} max={item.qty} onChange={(rework) => set({ rework })} /> : null}
         <Qty label="Scrap" value={d.scrap} max={item.qty} onChange={(scrap) => set({ scrap })} />
-        {earlier.length ? <Qty label="Kirim mundur" value={d.back} max={item.qty} onChange={(back) => set({ back })} /> : null}
+        {earlier.length && !item.inspection ? <Qty label="Kirim mundur" value={d.back} max={item.qty} onChange={(back) => set({ back })} /> : null}
         {proc === P.ASSEMBLY && ok > 0 ? <Pick label="Ukuran" value={size} onChange={(v) => set({ size: v })} items={item.sizes} /> : null}
         {back > 0 ? (
           <Field label="Dikirim ke">
@@ -109,7 +112,7 @@ function Row({ proc, item, operatorId, reasons }: { proc: string; item: ReworkQu
       </div>
       {rework > 0 ? (
         <div className="space-y-3">
-          <CauseTargetFields pid={proc} value={{ cause: d.cause, target: d.target }} onChange={set} />
+          <CauseTargetFields pid={item.pool ? earlier.at(-1)! : proc} value={{ cause: d.cause, target: d.target }} onChange={set} />
           <div className="grid gap-3 sm:grid-cols-2">
             <Pick label="Alasan rework" value={d.reason} onChange={(reason) => set({ reason })} items={reasons.REWORK_REASON} />
             <Pick label="Penanganan rework" value={d.handling} onChange={(handling) => set({ handling })} items={reasons.REWORK_HANDLING} />

@@ -15,6 +15,7 @@ import { PenangananForm } from "@/features/mes/penanganan-form";
 import { ReworkCards } from "@/features/mes/rework-cards";
 import {
   loadSnapshotDb,
+  poolOrigin,
   reasonsByKind,
 } from "@/features/mes/queries";
 
@@ -45,7 +46,7 @@ async function ReworkContent() {
     .filter((r) => r.status === "AKTIF" && isCard(r))
     .flatMap((r) => {
       const lots = cardLots(S, r);
-      return lots.length ? [{ id: r.id, poId: r.poId, label: r.productLabel, rejectStage: r.stage, lots }] : [];
+      return lots.length ? [{ id: r.id, poId: r.poId, label: r.productLabel || poolOrigin(S, r), rejectStage: r.stage, lots }] : [];
     });
   const steps = [...S.rws].reverse().slice(0, 30);
   const recentRs: RsLogRowView[] = [...S.rs]
