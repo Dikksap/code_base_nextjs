@@ -4,10 +4,11 @@ import { GROUP_SIZE, NEXT, P, PO_OPEN, QC_PROC } from "@/domain/config";
 import { diffDays, jakartaDay } from "@/domain/jadwal/tanggal";
 import { STAGES, dailyRows, stageStatus } from "@/domain/jadwal/realisasi";
 import { ledger } from "@/domain/ledger";
+import { poolOrigin } from "@/domain/pool";
 import { cardLots, isCard, isPoolCard, rejectPid } from "@/domain/rework";
 import { colorLabel, labelAt } from "@/domain/rs";
 import type { StageTarget } from "@/domain/stage";
-import type { RsRow, Snapshot } from "@/domain/types";
+import type { Snapshot } from "@/domain/types";
 import { act, byId } from "@/domain/util";
 import { stamp } from "@/features/laporan/format";
 import type { Planning } from "@/features/laporan/queries";
@@ -225,12 +226,6 @@ export interface ReworkQueueItem {
   inspection: boolean;
   /** Pilihan ukuran; hanya diisi untuk Assembly. */
   sizes: string[];
-}
-
-/** Asal kartu stok bersama: cat dasar bila sudah ada, selain itu divisi pembuatnya. */
-export function poolOrigin(S: Snapshot, card: RsRow): string {
-  const c = S.checks.find((x) => x.id === card.refId);
-  return `Stok bersama · ${c?.baseCoat ? `cat dasar ${c.baseCoat}` : (c?.stage ?? card.stage)}`;
 }
 
 /** Kartu rework yang sedang berada di divisi `proc`, yang paling lama ditolak lebih dulu. */

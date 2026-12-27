@@ -109,3 +109,10 @@ export function poolRejects(S: Snapshot): PoolReject[] {
   for (const r of S.rs) if (act(r) && r.kind === 'Scrap' && r.poId === '' && refs.has(r.refId)) out.push({ timestamp: r.timestamp, stage: r.stage as PoolStage, rework: 0, scrap: r.qty });
   return out;
 }
+
+/** Asal kartu stok bersama: cat dasar, dan kelompok decal bila sudah ada. */
+export function poolOrigin(S: Snapshot, card: { refId: string; stage: string }): string {
+  const c = S.checks.find((x) => x.id === card.refId);
+  const parts = [c?.baseCoat ? `cat dasar ${c.baseCoat}` : '', c?.stage === 'Decal' ? `decal ${c.key}` : ''].filter(Boolean);
+  return `Stok bersama · ${parts.join(' · ') || (c?.stage ?? card.stage)}`;
+}

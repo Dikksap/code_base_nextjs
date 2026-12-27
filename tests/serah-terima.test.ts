@@ -183,3 +183,46 @@ describe("kartu stok bersama", () => {
     expect(reworkQueue(eng.S, "P03", new Date("2026-12-02T00:00:00Z"))).toMatchObject([{ qty: 22, pool: true, inspection: true, origin: "Stok bersama · cat dasar White" }]);
   });
 });
+
+/** 72 lolos sampai Basecoat, 72 selesai Decal, belum diperiksa Topcoat. */
+function atTopcoat() {
+  const eng = atDecal();
+  check(eng, { qtyPass: 72, qtyRework: 0 });
+  expect(stage(eng, "P03", { pick: "DG1", qty: 72 }).errors).toEqual([]);
+  return eng;
+}
+
+describe("dua serah terima lain", () => {
+  it("Buffing diperiksa Basecoat: rework kembali ke Buffing dan diperiksa ulang", () => {
+    const eng = newEngine();
+    stage(eng, "P01", { qty: 72 });
+    expect(check(eng, { stage: "Buffing", key: "", operatorId: "OP-002", qtyPass: 70, qtyRework: 2, targetProc: "P01" }).errors).toEqual([]);
+    expect(step(eng, "P01", "OP-001", { qtyOk: 2 }).errors).toEqual([]);
+    expect(step(eng, "P02", "OP-002", { qtyOk: 2 }).errors).toEqual([]);
+    expect([poolStock(eng.S).buf, poolHeld(eng.S)]).toEqual([72, 0]);
+  });
+
+  it("Decal diperiksa Topcoat: rework lewat Basecoat dan Decal", () => {
+    const eng = atTopcoat();
+    expect(check(eng, { stage: "Decal", key: "DG1", operatorId: "OP-004", qtyPass: 60, qtyRework: 12, targetProc: "P02" }).errors).toEqual([]);
+    expect(poolStock(eng.S).decal.DG1).toBe(60);
+    for (const [proc, operator] of [["P02", "OP-002"], ["P03", "OP-003"], ["P04", "OP-004"]] as const) {
+      expect(step(eng, proc, operator, { qtyOk: 12 }).errors).toEqual([]);
+    }
+    expect([poolStock(eng.S).decal.DG1, poolHeld(eng.S)]).toEqual([72, 0]);
+  });
+
+  it("Decal yang menunggu atau direwok mengurangi kebutuhan Decal", () => {
+    const eng = atTopcoat();
+    expect(stageOptions(eng.S, W, "P03").choices[0]!.label).toContain("kebutuhan: 28");
+    check(eng, { stage: "Decal", key: "DG1", operatorId: "OP-004", qtyPass: 60, qtyRework: 12, targetProc: "P02" });
+    expect(stageOptions(eng.S, W, "P03").choices[0]!.label).toContain("kebutuhan: 28");
+    expect(stage(eng, "P03", { pick: "DG1", qty: 29 }).errors).toHaveLength(1);
+  });
+
+  it("kartu dari periksa Decal menyebut kelompok decal", () => {
+    const eng = atTopcoat();
+    check(eng, { stage: "Decal", key: "DG1", operatorId: "OP-004", qtyPass: 60, qtyRework: 12, targetProc: "P02" });
+    expect(reworkQueue(eng.S, "P02", new Date("2026-12-02T00:00:00Z"))[0]!.origin).toBe("Stok bersama · cat dasar White · decal DG1");
+  });
+});

@@ -1,3 +1,4 @@
+import { poolOrigin } from "@/domain/pool";
 import { Suspense } from "react";
 import { History, RotateCcw, Wrench } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
@@ -15,7 +16,6 @@ import { PenangananForm } from "@/features/mes/penanganan-form";
 import { ReworkCards } from "@/features/mes/rework-cards";
 import {
   loadSnapshotDb,
-  poolOrigin,
   reasonsByKind,
 } from "@/features/mes/queries";
 

@@ -2,7 +2,7 @@
 import { P } from "../config";
 import { jakartaDay } from "../jadwal/tanggal";
 import { ledger } from "../ledger";
-import { poolOutput, poolRejects, poolStock, poolWaiting } from "../pool";
+import { poolOrigin, poolOutput, poolRejects, poolStock, poolWaiting } from "../pool";
 import { cardLots, isCard, isPoolCard, rejectPid } from "../rework";
 import { colorLabel } from "../rs";
 import type { PoolStage, Snapshot } from "../types";
@@ -45,15 +45,23 @@ export function posisiBoard(S: Snapshot, today: string): BoardRow[] {
     sum(Object.entries(l.idx), ([id, e]) =>
       e.k === "QC" && "stage" in e.r && e.r.stage === "QC 1" ? e.r.qtyPass - (l.used[`${id}|NORMAL`] ?? 0) : 0));
 
+  // Umur tahap PO: baris sumber tertua yang masih punya sisa di divisi itu.
+  const prodAge = (from: string, qcStage: string) => oldest(ledgers.flatMap((l) =>
+    Object.entries(l.idx).map(([id, e]) =>
+      e.k === "PROD" && "processId" in e.r && e.r.processId === from && !e.r.cardStepId && e.r.qtyOk > (l.chkRef[`${qcStage}|${id}`] ?? 0) ? e.r.timestamp : null)));
+  const assemblyAge = oldest(ledgers.flatMap((l) =>
+    Object.entries(l.idx).map(([id, e]) =>
+      e.k === "QC" && "stage" in e.r && e.r.stage === "QC 1" && e.r.qtyPass > (l.used[`${id}|NORMAL`] ?? 0) ? e.r.timestamp : null)));
+  const poAge: Record<string, Date | null> = { [P.QC1]: prodAge(P.TOPCOAT, "QC 1"), [P.ASSEMBLY]: assemblyAge, [P.QC2]: prodAge(P.ASSEMBLY, "QC 2") };
+
   const lots = S.rs.filter((r) => act(r) && isCard(r)).flatMap((card) =>
     cardLots(S, card).map((l) => {
-      const check = S.checks.find((c) => c.id === card.refId);
       return {
         checking: isPoolCard(card) && l.proc === rejectPid(card.stage),
         pid: l.proc,
         card: {
           id: card.id, rejectStage: card.stage, causeProc: NAMES[card.causeProc!] ?? card.causeProc!, handling: card.handling, qty: l.qty, since: card.timestamp,
-          origin: isPoolCard(card) ? (check?.baseCoat ? `cat dasar ${check.baseCoat}` : "Stok bersama") : `${card.poId} · ${colorLabel(S, card.productId)}`,
+          origin: isPoolCard(card) ? poolOrigin(S, card) : `${card.poId} · ${colorLabel(S, card.productId)}`,
         },
       };
     }));
@@ -92,7 +100,7 @@ export function posisiBoard(S: Snapshot, today: string): BoardRow[] {
     return {
       pid, name, waitingCheck, ready,
       rework: sum(mine.filter((l) => !l.checking), (l) => l.card.qty),
-      oldestAt: oldest([...held.map((l) => l.oldestAt), pool ? oldestReady(S, pool.from) : null, ...mine.map((l) => l.card.since)]),
+      oldestAt: oldest([...held.map((l) => l.oldestAt), pool ? oldestReady(S, pool.from) : null, ...mine.map((l) => l.card.since), poAge[pid]]),
       scrapToday: scrap(pid),
       cards: mine.map((l) => l.card),
     };

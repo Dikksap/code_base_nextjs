@@ -58,3 +58,28 @@ describe("papan posisi", () => {
     expect(row(eng.S, "P02", "2026-12-02").scrapToday).toBe(0);
   });
 });
+
+describe("umur di tahap PO", () => {
+  const mins = (d: Date | null) => d?.toISOString();
+
+  it("QC 1 memakai hasil Topcoat tertua yang belum diperiksa, Assembly hasil lolos QC 1", () => {
+    const eng = atQc1();
+    const source = eng.S.prod.at(-1)!;
+    expect(mins(row(eng.S, "P05").oldestAt)).toBe(mins(source.timestamp));
+    eng.submitQC({ ...base, stage: "QC 1", refId: source.id, operatorId: op("P05"), qtyCheck: 10, qtyPass: 10, qtyRework: 0, qtyScrap: 0 });
+    const passed = eng.S.qc.at(-1)!;
+    expect(row(eng.S, "P05").oldestAt).toBeNull();
+    expect(mins(row(eng.S, "P06").oldestAt)).toBe(mins(passed.timestamp));
+  });
+
+  it("QC 2 memakai hasil Assembly tertua yang belum diperiksa", () => {
+    const eng = atQc1();
+    eng.submitQC({ ...base, stage: "QC 1", refId: eng.S.prod.at(-1)!.id, operatorId: op("P05"), qtyCheck: 10, qtyPass: 10, qtyRework: 0, qtyScrap: 0 });
+    const passed = eng.S.qc.at(-1)!;
+    expect(eng.submitMovement({ ...base, fromProcess: "P05", toProcess: "P06", type: "NORMAL", qty: 10, refId: passed.id, operatorId: op("P05") }).errors).toEqual([]);
+    const made = eng.submitProduction({ ...base, processId: "P06", operatorId: op("P06"), qtyInput: 10, qtyOk: 10, qtyRework: 0, qtyScrap: 0 });
+    expect(made.errors).toEqual([]);
+    expect(row(eng.S, "P06").oldestAt).toBeNull();
+    expect(mins(row(eng.S, "P07").oldestAt)).toBe(mins(eng.S.prod.at(-1)!.timestamp));
+  });
+});
