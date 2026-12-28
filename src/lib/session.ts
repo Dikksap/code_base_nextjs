@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { db } from "@/lib/db";
@@ -43,6 +44,9 @@ export const getCurrentUser = cache(async () => {
       },
     },
   });
+  // cookies() bisa selesai saat runtime prerendering (partialPrefetching);
+  // io() memastikan pengecekan waktu kedaluwarsa berjalan saat request.
+  await io();
   if (!session || session.expiresAt < new Date() || !session.user.isActive) return null;
 
   const { userRoles, ...user } = session.user;
