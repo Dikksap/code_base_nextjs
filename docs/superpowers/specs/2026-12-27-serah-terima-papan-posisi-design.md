@@ -152,3 +152,9 @@ Decal            0                 50                0       10 mnt         0
 
 Bentuk tabel dan migrasi, penomoran, letak bagian periksa di halaman divisi, cara papan memuat
 ulang, dan cara pengujian.
+
+## Tambahan 2026-12-28: reject hasil sendiri
+
+Form input Buffing, Basecoat, dan Decal juga punya isian Rework dan Scrap. Penyebab dan tujuan rework adalah divisi
+itu atau sebelumnya. Hasil rework tetap diperiksa divisi berikutnya sebelum bisa dipakai. Ini sengaja berbeda dari
+Code.gs, yang mengabaikan reject Buffing dan hanya menerima scrap di Basecoat/Decal.

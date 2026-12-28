@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CheckInput } from "@/domain/check";
 import type { MesEngine, ReworkStepInput } from "@/domain/engine";
-import { poolHeld, poolStock, poolWaiting } from "@/domain/pool";
+import { poolHeld, poolRejects, poolStock, poolWaiting } from "@/domain/pool";
 import { cardLots } from "@/domain/rework";
 import { stageOptions } from "@/domain/stage";
 import { newEngine, passAll, stage, W } from "./helpers/pool";
@@ -59,6 +59,14 @@ describe("periksa terima", () => {
     expect(card(eng)).toMatchObject({ poId: "", stage: "Decal", causeProc: "P02", targetProc: "P01", qty: 22 });
     expect(cardLots(eng.S, card(eng))).toMatchObject([{ proc: "P01", qty: 22 }]);
     expect(poolHeld(eng.S)).toBe(22);
+  });
+
+  it("memakai tanggal manual dan menolak tanggal sebelum hasil dikerjakan", () => {
+    const eng = atDecal();
+    expect(check(eng, { tanggal: "2026-11-30" }).errors).toEqual(["Tanggal sebelum hasil dikerjakan."]);
+    expect(check(eng, { tanggal: "2026-12-05" }).errors).toEqual([]);
+    expect(eng.S.checks.at(-1)!.timestamp.getDate()).toBe(5);
+    expect(card(eng).timestamp.getDate()).toBe(5);
   });
 
   it("boleh sebagian", () => {
@@ -224,5 +232,53 @@ describe("dua serah terima lain", () => {
     const eng = atTopcoat();
     check(eng, { stage: "Decal", key: "DG1", operatorId: "OP-004", qtyPass: 60, qtyRework: 12, targetProc: "P02" });
     expect(reworkQueue(eng.S, "P02", new Date("2026-12-02T00:00:00Z"))[0]!.origin).toBe("Stok bersama · cat dasar White · decal DG1");
+  });
+});
+
+const own = { reworkReason: "Cat tidak rata", reworkHandling: "Amplas ulang", scrapReason: "Retak / pecah", scrapHandling: "Dibuang ke limbah" };
+
+describe("reject hasil sendiri saat input", () => {
+  it("Buffing: rework dan scrap tidak ikut menunggu diperiksa, tetapi tetap tercatat", () => {
+    const eng = newEngine();
+    expect(stage(eng, "P01", { qty: 72, rework: 5, scrap: 2, ...own }).errors).toEqual([]);
+    expect(poolWaiting(eng.S)).toMatchObject([{ qty: 65 }]);
+    expect(cardLots(eng.S, card(eng))).toMatchObject([{ proc: "P01", qty: 5 }]);
+    expect(eng.S.rs.map((r) => [r.kind, r.stage, r.qty]).sort()).toEqual([["Rework", "Basecoat", 5], ["Scrap", "Buffing", 2]]);
+    expect(poolHeld(eng.S)).toBe(70);
+    expect(poolRejects(eng.S).reduce((t, r) => [t[0]! + r.rework, t[1]! + r.scrap], [0, 0])).toEqual([5, 2]);
+    expect(reworkQueue(eng.S, "P01", new Date("2026-12-02T00:00:00Z"))[0]).toMatchObject({ rejectStage: "input Buffing", inspection: false });
+  });
+
+  it("selesai direwok, lalu diperiksa divisi berikutnya sebelum bisa dipakai", () => {
+    const eng = newEngine();
+    stage(eng, "P01", { qty: 72, rework: 5, ...own });
+    expect(step(eng, "P01", "OP-001", { qtyOk: 5 }).errors).toEqual([]);
+    expect(poolStock(eng.S).buf).toBe(0);
+    expect(step(eng, "P02", "OP-002", { qtyOk: 5 }).errors).toEqual([]);
+    expect([poolStock(eng.S).buf, poolHeld(eng.S)]).toEqual([5, 67]);
+  });
+
+  it("Basecoat bisa mengembalikan ke Buffing", () => {
+    const fresh = newEngine();
+    stage(fresh, "P01", { qty: 72 });
+    passAll(fresh);
+    expect(stage(fresh, "P02", { pick: "White", qty: 72, rework: 4, reworkTarget: "P01", ...own }).errors).toEqual([]);
+    expect(card(fresh)).toMatchObject({ stage: "Decal", causeProc: "P02", targetProc: "P01", qty: 4 });
+    expect(poolWaiting(fresh.S)).toMatchObject([{ stage: "Basecoat", qty: 68 }]);
+    expect(reworkQueue(fresh.S, "P01", new Date("2026-12-02T00:00:00Z"))[0]!.origin).toBe("Stok bersama · cat dasar White");
+  });
+
+  it("Decal: kartu menyebut decal dan menolak tujuan sesudah Decal", () => {
+    const eng = atDecal();
+    check(eng, { qtyPass: 72, qtyRework: 0 });
+    expect(stage(eng, "P03", { pick: "DG1", qty: 10, rework: 3, reworkTarget: "P04", ...own }).errors).toEqual(["Divisi penyebab/tujuan tidak berlaku untuk titik tolakan ini."]);
+    expect(stage(eng, "P03", { pick: "DG1", qty: 10, rework: 3, ...own }).errors).toEqual([]);
+    expect(reworkQueue(eng.S, "P03", new Date("2026-12-02T00:00:00Z"))[0]!.origin).toBe("Stok bersama · cat dasar White · decal DG1");
+  });
+
+  it("rework ikut membatasi kebutuhan dan wajib beralasan", () => {
+    const eng = newEngine();
+    expect(stage(eng, "P01", { qty: 101, rework: 5, ...own }).errors[0]).toContain("(100 pcs)");
+    expect(stage(eng, "P01", { qty: 10, rework: 5 }).errors).toContain("Pilih alasan rework.");
   });
 });

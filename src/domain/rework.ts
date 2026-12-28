@@ -15,7 +15,7 @@ export const rejectPid = (stage: string): string => REJECT_AT[stage] ?? '';
 /** Divisi kerja yang sudah dilalui sampai `pid`: pilihan penyebab dan tujuan. */
 export const workProcs = (pid: string): string[] => (pid ? WORK.filter((w) => w <= pid) : []);
 export const isCard = (r: RsRow): boolean => r.kind === 'Rework' && !!r.causeProc;
-/** Kartu dari pemeriksaan stok bersama: belum atas nama PO. */
+/** Kartu stok bersama (dari pemeriksaan atau input sendiri): belum atas nama PO. */
 export const isPoolCard = (r: RsRow): boolean => isCard(r) && r.poId === '';
 
 export interface CardLot { cardId: string; proc: string; round: number; qty: number }

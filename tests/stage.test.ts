@@ -25,7 +25,9 @@ const clock = () => new Date(new Date(golden.start).getTime() + 1000 * tick++);
 type Raw = Record<string, unknown>;
 const stageInput = (d: Raw): StageInput => ({
   proc: String(d.Proc), operatorId: String(d.Operator_ID), pick: String(d.Pilih), size: String(d.Ukuran),
-  qty: d.Qty as number, rework: d.Rework as number, scrap: d.Reject as number, note: String(d.Keterangan),
+  qty: d.Qty as number,
+  // Sengaja berbeda dari Sheets: Code.gs membuang rework/scrap Buffing, web mencatatnya (lihat tes di bawah).
+  rework: d.Proc === "P01" ? 0 : (d.Rework as number), scrap: d.Proc === "P01" ? 0 : (d.Reject as number), note: String(d.Keterangan),
   reworkReason: String(d.AlasanRework), reworkHandling: String(d.PenangananRework),
   scrapReason: String(d.AlasanScrap), scrapHandling: String(d.PenangananScrap),
 });
@@ -45,6 +47,9 @@ function replay() {
   const results = golden.steps.map((step) => {
     const d = step.input as Raw;
     if (step.kind === "stage") {
+      // Sengaja berbeda: Sheets menolak rework di Basecoat/Decal, web menerimanya. Lewati langkah itu;
+      // di Sheets ia ditolak, jadi datanya tidak berubah.
+      if ("message" in step && String(step.message).includes("hanya ada scrap")) return { ok: false, errors: [], message: String(step.message) };
       const res = runStage(eng, W, stageInput(d), rank, clock);
       if (res.ok) passAll(eng);
       return res;
@@ -138,9 +143,10 @@ describe("penolakan dan atomik", () => {
     expect(run("P04", { pick: "Motif|BOB", qty: 2, scrap: 1 }).errors).toEqual(["Pilih alasan scrap.", "Pilih rencana penanganan scrap."]);
   });
 
-  it("mengabaikan rework dan scrap pada Buffing", () => {
+  it("mencatat rework dan scrap pada Buffing", () => {
     const { eng, run } = supplied();
-    expect(run("P01", { qty: 3, scrap: 2, rework: 1 }).ok).toBe(true);
-    expect(eng.S.pool.at(-1)).toMatchObject({ qtyInput: 3, qtyOk: 3, qtyScrap: 0 });
+    const reasons = { reworkReason: "Cat tidak rata", reworkHandling: "Amplas ulang", scrapReason: "Retak / pecah", scrapHandling: "Dibuang ke limbah" };
+    expect(run("P01", { qty: 3, scrap: 1, rework: 1, ...reasons }).ok).toBe(true);
+    expect(eng.S.pool.at(-1)).toMatchObject({ qtyInput: 3, qtyOk: 1, qtyScrap: 1 });
   });
 });

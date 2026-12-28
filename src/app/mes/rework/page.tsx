@@ -1,4 +1,4 @@
-import { poolOrigin } from "@/domain/pool";
+import { poolOrigin, poolRejectedAt } from "@/domain/pool";
 import { Suspense } from "react";
 import { History, RotateCcw, Wrench } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
@@ -46,7 +46,7 @@ async function ReworkContent() {
     .filter((r) => r.status === "AKTIF" && isCard(r))
     .flatMap((r) => {
       const lots = cardLots(S, r);
-      return lots.length ? [{ id: r.id, poId: r.poId, label: r.productLabel || poolOrigin(S, r), rejectStage: r.stage, lots }] : [];
+      return lots.length ? [{ id: r.id, poId: r.poId, label: r.productLabel || poolOrigin(S, r), rejectStage: r.poId ? r.stage : poolRejectedAt(S, r), lots }] : [];
     });
   const steps = [...S.rws].reverse().slice(0, 30);
   const recentRs: RsLogRowView[] = [...S.rs]

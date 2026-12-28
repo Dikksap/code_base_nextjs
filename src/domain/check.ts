@@ -4,7 +4,7 @@
  */
 import { DUP_WINDOW_MIN, ID_PREFIX, P } from './config';
 import { jakartaDay } from './jadwal/tanggal';
-import { CHECKER, poolStock, poolWaiting, type PoolStock } from './pool';
+import { CHECKER, CHECK_NAME, poolStock, poolWaiting, type PoolStock } from './pool';
 import { isCard, workProcs } from './rework';
 import { buildRsRows } from './rs';
 import type { PoolCheckRow, PoolStage, RsRow, Snapshot } from './types';
@@ -17,8 +17,6 @@ export interface CheckInput {
 }
 
 const MAKERS: Record<string, PoolStage> = { [P.BUFFING]: 'Buffing', [P.BASECOAT]: 'Basecoat', [P.DECAL]: 'Decal' };
-/** Nama titik tolakan yang dikenal `rejectPid`. */
-const CHECK_NAME: Record<PoolStage, string> = { Buffing: 'Basecoat', Basecoat: 'Decal', Decal: 'Topcoat' };
 
 /** Divisi yang bisa menjadi penyebab atau tujuan rework: semua sebelum pemeriksa. */
 export const poolCauses = (stage: PoolStage): string[] => workProcs(CHECKER[stage]!).filter((w) => w < CHECKER[stage]!);

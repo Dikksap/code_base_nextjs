@@ -39,7 +39,7 @@ function Qty({ label, value, max, onChange }: { label: string; value: string; ma
   );
 }
 
-function Lot({ lot, operatorId, reasons }: { lot: CheckLotView; operatorId: string; reasons: Reasons }) {
+function Lot({ lot, operatorId, tanggal, reasons }: { lot: CheckLotView; operatorId: string; tanggal: string; reasons: Reasons }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [errors, setErrors] = useState<string[]>([]);
@@ -64,6 +64,7 @@ function Lot({ lot, operatorId, reasons }: { lot: CheckLotView; operatorId: stri
         scrapReason: scrap > 0 ? d.scrapReason : undefined,
         scrapHandling: scrap > 0 ? d.scrapHandling : undefined,
         note: d.note.trim() || undefined,
+        tanggal: tanggal || undefined,
       });
       if (res.ok) {
         toast.success(res.message ?? "Pemeriksaan tersimpan.");
@@ -108,27 +109,35 @@ function Lot({ lot, operatorId, reasons }: { lot: CheckLotView; operatorId: stri
   );
 }
 
-/** Pemeriksaan terima hasil divisi sebelumnya. Tidak tampil bila tidak ada yang menunggu maupun riwayat. */
+/** Pemeriksaan terima hasil divisi sebelumnya. Selalu tampil agar divisi tahu tempat melaporkan reject. */
 export function CheckForm({ from, lots, operators, reasons, recent }: {
   from: string; lots: CheckLotView[]; operators: { id: string; name?: string }[]; reasons: Reasons; recent: CheckRecentView[];
 }) {
   const [chosen, setOperatorId] = useState("");
   const operatorId = chosen || (operators.length === 1 ? operators[0]!.id : "");
-  if (!lots.length && !recent.length) return null;
+  const [tanggal, setTanggal] = useState("");
   return (
     <section className={formCardClass}>
       <FormHeader icon={ClipboardCheck} title={`Menunggu diperiksa · dari ${from}`} description={`${lots.reduce((t, l) => t + l.qty, 0)} pcs. Hanya yang lolos yang bisa dikerjakan.`} />
       {lots.length ? (
-        <div className="max-w-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Operator pemeriksa">
             <select className={selectClass} value={operatorId} onChange={(e) => setOperatorId(e.target.value)}>
               <option value="">— Pilih operator —</option>
               {operators.map((o) => <option key={o.id} value={o.id}>{o.name ?? o.id}</option>)}
             </select>
           </Field>
+          <Field label="Tanggal periksa (opsional)">
+            <Input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
+          </Field>
         </div>
       ) : null}
-      {lots.map((lot) => <Lot key={`${lot.stage}|${lot.key}`} lot={lot} operatorId={operatorId} reasons={reasons} />)}
+      {!lots.length ? (
+        <p className="text-sm text-muted-foreground">
+          Belum ada hasil {from} yang menunggu. Isian Lolos, Rework, dan Scrap muncul di sini setelah {from} menyimpan input baru. Hasil lama sebelum pembaruan sudah dianggap lolos.
+        </p>
+      ) : null}
+      {lots.map((lot) => <Lot key={`${lot.stage}|${lot.key}`} lot={lot} operatorId={operatorId} tanggal={tanggal} reasons={reasons} />)}
       {recent.length ? (
         <details>
           <summary className="cursor-pointer text-sm font-semibold">Pemeriksaan terakhir</summary>

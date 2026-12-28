@@ -1,6 +1,6 @@
 import { P, PO_OPEN } from './config';
 import { cardTotals, isCard, isPoolCard, rejectPid } from './rework';
-import type { PoolRow, PoolStage, ProductionOrder, RsRow, Snapshot } from './types';
+import type { PoolRow, PoolStage, ProductionOrder, Snapshot } from './types';
 import { act, sum } from './util';
 
 export interface PoolStock { buf: number; cat: Record<string, number>; decal: Record<string, number> }
@@ -11,8 +11,18 @@ export interface PoolOutput { timestamp: Date; stage: PoolStage; key: string; qt
 export const CHECKER: Record<PoolStage, string> = { Buffing: P.BASECOAT, Basecoat: P.DECAL, Decal: P.TOPCOAT };
 
 const made = (rows: PoolRow[]) => rows.filter((r): r is PoolRow & { stage: PoolStage } => act(r) && r.stage !== 'Topcoat');
-/** Pemeriksaan asal sebuah kartu stok bersama: hasil siapa, cat dasar dan decal apa. */
-const originOf = (S: Snapshot, card: RsRow) => S.checks.find((c) => c.id === card.refId);
+/** Nama divisi pemeriksa: titik tolakan kartu stok bersama. */
+export const CHECK_NAME: Record<PoolStage, string> = { Buffing: 'Basecoat', Basecoat: 'Decal', Decal: 'Topcoat' };
+
+/** Input stok bersama asal kartu yang ditolak sendiri oleh pembuatnya (bukan dari pemeriksaan). */
+const ownRow = (S: Snapshot, refId: string) => made(S.pool).find((r) => r.id === refId);
+/** Asal sebuah kartu stok bersama: hasil siapa, cat dasar dan decal apa. */
+const originOf = (S: Snapshot, card: { refId: string }) => S.checks.find((c) => c.id === card.refId) ?? ownRow(S, card.refId);
+/** Di mana kartu ditolak, untuk layar: divisi pemeriksa, atau input divisi itu sendiri. */
+export const poolRejectedAt = (S: Snapshot, card: { refId: string; stage: string }): string => {
+  const own = ownRow(S, card.refId);
+  return own ? `input ${own.stage}` : card.stage;
+};
 const poolCards = (S: Snapshot) => S.rs.filter((r) => act(r) && isPoolCard(r));
 
 /**
@@ -103,7 +113,8 @@ export function poolRejects(S: Snapshot): PoolReject[] {
   const cards = poolCards(S), cardIds = new Set(cards.map((c) => c.id));
   const steps = S.rws.filter((s) => act(s) && cardIds.has(s.cardId));
   const checkIds = new Set(S.checks.filter(act).map((c) => c.id));
-  for (const c of cards) if (checkIds.has(c.refId)) out.push({ timestamp: c.timestamp, stage: STAGE_OF[c.causeProc!]!, rework: c.qty, scrap: 0 });
+  const sources = new Set([...checkIds, ...made(S.pool).map((r) => r.id)]);
+  for (const c of cards) if (sources.has(c.refId)) out.push({ timestamp: c.timestamp, stage: STAGE_OF[c.causeProc!]!, rework: c.qty, scrap: 0 });
   for (const s of steps) if (s.qtyRework) out.push({ timestamp: s.timestamp, stage: STAGE_OF[s.causeProc]!, rework: s.qtyRework, scrap: 0 });
   const refs = new Set([...checkIds, ...steps.map((s) => s.id)]);
   for (const r of S.rs) if (act(r) && r.kind === 'Scrap' && r.poId === '' && refs.has(r.refId)) out.push({ timestamp: r.timestamp, stage: r.stage as PoolStage, rework: 0, scrap: r.qty });
@@ -112,7 +123,7 @@ export function poolRejects(S: Snapshot): PoolReject[] {
 
 /** Asal kartu stok bersama: cat dasar, dan kelompok decal bila sudah ada. */
 export function poolOrigin(S: Snapshot, card: { refId: string; stage: string }): string {
-  const c = S.checks.find((x) => x.id === card.refId);
+  const c = originOf(S, card);
   const parts = [c?.baseCoat ? `cat dasar ${c.baseCoat}` : '', c?.stage === 'Decal' ? `decal ${c.key}` : ''].filter(Boolean);
   return `Stok bersama · ${parts.join(' · ') || (c?.stage ?? card.stage)}`;
 }

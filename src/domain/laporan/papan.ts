@@ -2,7 +2,7 @@
 import { P } from "../config";
 import { jakartaDay } from "../jadwal/tanggal";
 import { ledger } from "../ledger";
-import { poolOrigin, poolOutput, poolRejects, poolStock, poolWaiting } from "../pool";
+import { poolOrigin, poolOutput, poolRejectedAt, poolRejects, poolStock, poolWaiting } from "../pool";
 import { cardLots, isCard, isPoolCard, rejectPid } from "../rework";
 import { colorLabel } from "../rs";
 import type { PoolStage, Snapshot } from "../types";
@@ -60,7 +60,7 @@ export function posisiBoard(S: Snapshot, today: string): BoardRow[] {
         checking: isPoolCard(card) && l.proc === rejectPid(card.stage),
         pid: l.proc,
         card: {
-          id: card.id, rejectStage: card.stage, causeProc: NAMES[card.causeProc!] ?? card.causeProc!, handling: card.handling, qty: l.qty, since: card.timestamp,
+          id: card.id, rejectStage: isPoolCard(card) ? poolRejectedAt(S, card) : card.stage, causeProc: NAMES[card.causeProc!] ?? card.causeProc!, handling: card.handling, qty: l.qty, since: card.timestamp,
           origin: isPoolCard(card) ? poolOrigin(S, card) : `${card.poId} · ${colorLabel(S, card.productId)}`,
         },
       };
