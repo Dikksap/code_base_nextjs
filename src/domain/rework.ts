@@ -8,13 +8,15 @@ import { act, sum } from './util';
 
 export const ROUTE = [P.BUFFING, P.BASECOAT, P.DECAL, P.TOPCOAT, P.QC1, P.ASSEMBLY, P.QC2] as const;
 const WORK: string[] = [P.BUFFING, P.BASECOAT, P.DECAL, P.TOPCOAT, P.ASSEMBLY];
-const REJECT_AT: Record<string, string> = { 'QC 1': P.QC1, 'QC 2': P.QC2, Topcoat: P.TOPCOAT, Assembly: P.ASSEMBLY };
+const REJECT_AT: Record<string, string> = { Basecoat: P.BASECOAT, Decal: P.DECAL, 'QC 1': P.QC1, 'QC 2': P.QC2, Topcoat: P.TOPCOAT, Assembly: P.ASSEMBLY };
 
 /** Proses tempat kartu selesai; "" bila tahap itu tidak boleh menolak untuk rework. */
 export const rejectPid = (stage: string): string => REJECT_AT[stage] ?? '';
 /** Divisi kerja yang sudah dilalui sampai `pid`: pilihan penyebab dan tujuan. */
 export const workProcs = (pid: string): string[] => (pid ? WORK.filter((w) => w <= pid) : []);
 export const isCard = (r: RsRow): boolean => r.kind === 'Rework' && !!r.causeProc;
+/** Kartu stok bersama (dari pemeriksaan atau input sendiri): belum atas nama PO. */
+export const isPoolCard = (r: RsRow): boolean => isCard(r) && r.poId === '';
 
 export interface CardLot { cardId: string; proc: string; round: number; qty: number }
 export interface CardTotals { open: number; exited: number; scrapped: number; productId: string }

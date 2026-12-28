@@ -8,15 +8,15 @@
  *       downtime, rework/scrap, dan catatan alasan untuk Analisis Selisih.
  * Semua baris ditandai "Simulasi" (keterangan) atau pengguna audit "simulasi".
  */
-import { P, PO_OPEN, QC_PROC } from "../src/domain/config";
+import { ID_PREFIX, P, PO_OPEN, QC_PROC } from "../src/domain/config";
 import { MesEngine } from "../src/domain/engine";
 import { buildCalendar } from "../src/domain/jadwal/kalender";
 import { demand, STAGES, type StageName } from "../src/domain/jadwal/realisasi";
 import { addDays, jakartaDay } from "../src/domain/jadwal/tanggal";
 import { cloneSnap } from "../src/domain/ledger";
-import { openDemand, poolStock } from "../src/domain/pool";
+import { CHECKER, openDemand, poolStock, poolWaiting } from "../src/domain/pool";
 import { colorMap, runStage, stageOptions, type StageInput } from "../src/domain/stage";
-import { act, byId } from "../src/domain/util";
+import { act, byId, nextId } from "../src/domain/util";
 import { buildSchedule, type PoPlan } from "../src/domain/jadwal/jadwal";
 import type { Snapshot } from "../src/domain/types";
 import { loadPlanning } from "../src/features/laporan/queries";
@@ -80,6 +80,10 @@ async function main() {
   const cumActual: Record<StageName, number> = { Buffing: 0, Basecoat: 0, Decal: 0, Topcoat: 0, "QC 1": 0, Assembly: 0, "QC 2": 0 };
   const stage = (proc: string, qty: number, extra: Partial<StageInput> = {}) => {
     must(runStage(eng, W, { proc, operatorId: operator(proc), qty, note: note(), tanggal: day, ...extra }, rank, clock), `${proc} ${qty}`);
+    // Simulasi: penerima meloloskan semua hasil stok bersama saat itu juga.
+    for (const lot of poolWaiting(S)) {
+      S.checks.push({ id: nextId(ID_PREFIX.check, S.checks), timestamp: clock(), status: "AKTIF", stage: lot.stage, key: lot.key, baseCoat: lot.baseCoat, qtyPass: lot.qty, qtyRework: 0, qtyScrap: 0, operatorId: operator(CHECKER[lot.stage]), note: "Simulasi" });
+    }
     if (bad) cumActual[STAGE_OF[proc]!] += qty;
   };
 
@@ -179,9 +183,9 @@ async function main() {
     fill(P.DECAL, capFor("Decal", P.DECAL));
 
     // Basecoat: tiap cat dasar hanya sebanyak kebutuhan decal-nya.
-    let coat = Math.min(capFor("Basecoat", P.BASECOAT), poolStock(S.pool).buf);
+    let coat = Math.min(capFor("Basecoat", P.BASECOAT), poolStock(S).buf);
     for (const c of stageOptions(S, W, P.BASECOAT).choices) {
-      const stock = poolStock(S.pool);
+      const stock = poolStock(S);
       const decals = new Set(open().flatMap((po) => {
         const item = byId(S.products, po.productId)!;
         const color = W[`${item.name}|${item.variant}|${item.color}`];

@@ -190,4 +190,9 @@
   body {
     background: #fff;
   }
+
+  /* Notifikasi tidak boleh ikut tercetak (mis. di atas label). */
+  [data-sonner-toaster] {
+    display: none !important;
+  }
 }

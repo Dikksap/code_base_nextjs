@@ -17,6 +17,7 @@ const S = {
     { ...base, processId: "P06", productId: "S1", status: "VOID", qtyInput: 9, qtyOk: 9 },
   ],
   qc: [{ ...base, stage: "QC 1", qtyCheck: 3, qtyPass: 2 }],
+  checks: [], rs: [], rws: [],
 } as unknown as Snapshot;
 
 describe("data harian otomatis", () => {

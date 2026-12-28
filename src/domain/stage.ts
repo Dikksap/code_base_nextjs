@@ -7,9 +7,10 @@ import { DUP_WINDOW_MIN, GROUP_SIZE, ID_PREFIX, PO_OPEN } from './config';
 import { MesEngine, type Result } from './engine';
 import type { StageStatus } from './jadwal/realisasi';
 import { cloneSnap, ledger } from './ledger';
-import { openDemand, poolStock, poolUnits, poRemain } from './pool';
+import { CHECK_NAME, openDemand, poolHeld, poolStock, poolUnits, poRemain } from './pool';
+import { workProcs } from './rework';
 import { buildRsRows, colorLabel, productLabel, rsCheck, type RsSource } from './rs';
-import type { Num, PoolRow, ProductionOrder, ReasonInput, Snapshot } from './types';
+import type { Num, PoolRow, PoolStage, ProductionOrder, ReasonInput, Snapshot } from './types';
 import { act, byId, effectiveNow, isInt, nextId, num, sum } from './util';
 import type { MovInput, ProdInput } from './validate';
 
@@ -107,16 +108,16 @@ export interface StageOptions {
 
 export function stageOptions(S: Snapshot, W: ColorMap, proc: string): StageOptions {
   const cfg = STAGE_CFG[proc]!;
-  const st = poolStock(S.pool);
+  const st = poolStock(S);
   const out: StageOptions = {
     title: `Input ${cfg.name}`, pickLabel: cfg.pickLabel || '', choices: [], sizes: {},
     operators: S.operators.filter((o) => o.active && o.processId === proc).map((o) => ({ id: o.id, name: o.name ?? o.id })),
-    defects: proc !== 'P01', rework: !cfg.pool, size: !!cfg.size, sisa: 0, info: '', tanpaMapping: [],
+    defects: true, rework: true, size: !!cfg.size, sisa: 0, info: '', tanpaMapping: [],
   };
   const open = S.pos.filter(isOpen);
 
   if (proc === 'P01') {
-    out.sisa = Math.max(0, openDemand(S) - poolUnits(st));
+    out.sisa = Math.max(0, openDemand(S) - poolUnits(st) - poolHeld(S));
     out.info = `Sisa kebutuhan semua PO aktif yang belum punya stok: ${out.sisa} pcs. Buffing tidak dibedakan produk.`;
   } else if (proc === 'P02') {
     const buf = Math.max(0, st.buf);
@@ -127,7 +128,7 @@ export function stageOptions(S: Snapshot, W: ColorMap, proc: string): StageOptio
     open.forEach((p) => { const g = colorOf(S, W, p); if (g && !colors.has(g.decal)) colors.set(g.decal, g); });
     out.choices = [...colors.values()].map((g) => {
       const av = Math.max(0, st.cat[g.cat] || 0);
-      const need = Math.max(0, demandForDecal(S, W, g.decal) - Math.max(0, st.decal[g.decal] || 0));
+      const need = Math.max(0, demandForDecal(S, W, g.decal) - Math.max(0, st.decal[g.decal] || 0) - poolHeld(S, 'Decal', g.decal));
       return { value: g.decal, label: `${g.decal} (cat ${g.cat} menunggu: ${av} pcs, kebutuhan: ${need})`, tersedia: Math.min(av, need) };
     });
   } else if (proc === 'P04') {
@@ -181,17 +182,17 @@ export function planStage(S: Snapshot, W: ColorMap, d: StageInput, rank: Rank, n
   const errs: string[] = [];
   const q = num(d.qty);
   const buffing = d.proc === 'P01';
-  const rw = buffing ? 0 : Number(d.rework || 0);
-  const rj = buffing ? 0 : Number(d.scrap || 0);
+  const rw = Number(d.rework || 0);
+  const rj = Number(d.scrap || 0);
   if (!d.operatorId) errs.push('Pilih operator.');
   if (cfg.pickLabel && !d.pick) errs.push(`Pilih ${cfg.pickLabel.toLowerCase()}.`);
   if (cfg.size && !d.size) errs.push('Pilih ukuran.');
   if (!isInt(d.qty) || q <= 0) errs.push('Jumlah harus bilangan bulat lebih dari 0.');
-  if (!buffing) {
-    if (!isInt(rw) || !isInt(rj) || rw < 0 || rj < 0) errs.push('Rework dan scrap harus bilangan bulat, tidak boleh negatif.');
-    else if (cfg.pool && rw > 0) errs.push(`Pada ${cfg.name} hanya ada scrap (unit dibuang). Pengerjaan ulang dilakukan di tempat dan tidak perlu dicatat.`);
-    else if (rw + rj > q) errs.push('Rework + scrap melebihi jumlah dikerjakan.');
-  }
+  if (!isInt(rw) || !isInt(rj) || rw < 0 || rj < 0) errs.push('Rework dan scrap harus bilangan bulat, tidak boleh negatif.');
+  else if (rw + rj > q) errs.push('Rework + scrap melebihi jumlah dikerjakan.');
+  // Rework hasil sendiri di stok bersama: penyebab dan tujuan adalah divisi ini atau sebelumnya.
+  const cause = d.reworkCause || d.proc, target = d.reworkTarget || cause;
+  if (cfg.pool && rw > 0 && ![cause, target].every((p) => workProcs(d.proc).includes(p))) errs.push('Divisi penyebab/tujuan tidak berlaku untuk titik tolakan ini.');
   if (!errs.length) rsCheck(d, rw, rj, errs);
   const op = d.operatorId ? byId(S.operators, d.operatorId) : null;
   if (d.operatorId && !op) errs.push(`Operator_ID tidak valid: ${d.operatorId}`);
@@ -199,7 +200,7 @@ export function planStage(S: Snapshot, W: ColorMap, d: StageInput, rank: Rank, n
   if (op && op.processId !== d.proc) errs.push(`Operator ${op.id} bertugas di ${op.processId}, bukan ${cfg.name}.`);
   if (errs.length) return { ok: false, errors: errs };
 
-  const st = poolStock(S.pool);
+  const st = poolStock(S);
   const ok = q - rw - rj;
   const note = d.note || '';
   const poolId = nextId(ID_PREFIX.pool, S.pool);
@@ -209,8 +210,8 @@ export function planStage(S: Snapshot, W: ColorMap, d: StageInput, rank: Rank, n
   if (cfg.pool) {
     let key = '', cat = '';
     if (buffing) {
-      const need = Math.max(0, openDemand(S) - poolUnits(st));
-      if (ok > need) return reject(`Jumlah (${ok}) melebihi sisa kebutuhan semua PO aktif yang belum punya stok (${need} pcs).`);
+      const need = Math.max(0, openDemand(S) - poolUnits(st) - poolHeld(S));
+      if (ok + rw > need) return reject(`Jumlah (${ok + rw}) melebihi sisa kebutuhan semua PO aktif yang belum punya stok (${need} pcs).`);
     } else if (d.proc === 'P02') {
       key = cat = pick;
       if (q > st.buf) return reject(`Jumlah (${q}) melebihi stok hasil Buffing yang menunggu (${Math.max(0, st.buf)} pcs).`);
@@ -221,17 +222,19 @@ export function planStage(S: Snapshot, W: ColorMap, d: StageInput, rank: Rank, n
       cat = color.cat;
       const av = st.cat[cat] || 0;
       if (q > av) return reject(`Jumlah (${q}) melebihi stok cat dasar ${cat} yang menunggu (${Math.max(0, av)} pcs).`);
-      const need = demandForDecal(S, W, key) - Math.max(0, st.decal[key] || 0);
-      if (ok > need) return reject(`Jumlah OK (${ok}) melebihi kebutuhan PO aktif untuk ${key} (${Math.max(0, need)} pcs).`);
+      const need = demandForDecal(S, W, key) - Math.max(0, st.decal[key] || 0) - poolHeld(S, 'Decal', key);
+      if (ok + rw > need) return reject(`Jumlah OK (${ok + rw}) melebihi kebutuhan PO aktif untuk ${key} (${Math.max(0, need)} pcs).`);
     }
     const dup = S.pool.find((r) =>
       act(r) && Math.abs(now.getTime() - r.timestamp.getTime()) <= DUP_WINDOW_MIN * 60000 &&
-      r.stage === cfg.pool && r.key === key && r.qtyInput === q && r.qtyScrap === rj && r.operatorId === d.operatorId && r.note === note);
+      r.stage === cfg.pool && r.key === key && r.qtyInput === q && r.qtyOk === ok && r.qtyScrap === rj && r.operatorId === d.operatorId && r.note === note);
     if (dup) return reject(`Transaksi duplikat: sama persis dengan ${dup.id} dalam ${DUP_WINDOW_MIN} menit terakhir. Ubah Keterangan bila memang transaksi terpisah.`);
 
-    const ops: StageOp[] = [{ kind: 'pool', row: { id: poolId, stage: cfg.pool, key, baseCoat: cat, qtyInput: q, qtyOk: ok, qtyScrap: rj, operatorId: d.operatorId, note } }];
+    const ops: StageOp[] = [{ kind: 'pool', row: { id: poolId, stage: cfg.pool, key, baseCoat: cat, qtyInput: q, qtyOk: ok, qtyScrap: rj, operatorId: d.operatorId, note, needsCheck: true } }];
     if (rj > 0) ops.push({ kind: 'rs', source: { stage: cfg.name, refId: poolId, rework: 0, scrap: rj, note, operatorId: d.operatorId, reasons: d } });
-    return { ok: true, ops, message: `${cfg.name} tersimpan di stok bersama: ${ok} pcs OK${rj ? `, ${rj} scrap` : ''}.` };
+    // Titik tolakannya divisi berikutnya, sehingga hasil rework tetap diperiksa sebelum bisa dipakai.
+    if (rw > 0) ops.push({ kind: 'rs', source: { stage: CHECK_NAME[cfg.pool as PoolStage], refId: poolId, rework: rw, scrap: 0, note, operatorId: d.operatorId, reasons: { ...d, reworkCause: cause, reworkTarget: target } } });
+    return { ok: true, ops, message: `${cfg.name} tersimpan di stok bersama: ${ok} pcs OK${rw ? `, ${rw} rework` : ''}${rj ? `, ${rj} scrap` : ''}.` };
   }
 
   /* Rework dan scrap dibagi berurutan mengikuti alokasi per PO. */
@@ -353,7 +356,7 @@ export function runStage(eng: MesEngine, W: ColorMap, d: StageInput, rank: Rank,
       work.S.pool.push({ ...op.row, timestamp: now, status: 'AKTIF' });
       ids.push(op.row.id);
     } else if (op.kind === 'rs') {
-      // Stok bersama hanya punya scrap, jadi paling banyak satu baris log.
+      // Tiap operasi `rs` stok bersama berisi satu jenis (scrap atau rework), jadi satu baris log.
       const id = nextId(ID_PREFIX.rs, work.S.rs);
       work.S.rs.push(...buildRsRows(work.S, op.source, () => id, now));
       ids.push(id);

@@ -1,6 +1,7 @@
 /** Data harian per divisi dihitung dari transaksi; baris isian manual untuk tanggal & divisi yang sama menggantikannya. */
 import { P } from "../config";
 import { jakartaDay } from "../jadwal/tanggal";
+import { poolOutput } from "../pool";
 import type { DivisionKey } from "../jadwal/types";
 import type { Snapshot } from "../types";
 import { act, byId } from "../util";
@@ -30,10 +31,12 @@ export function autoDaily(S: Snapshot, solidDecals: ReadonlySet<string>, holiday
 
   // Buffing, Basecoat, Decal: input stok bersama. Topcoat hanya mengikat stok ke PO, dihitung dari produksinya.
   for (const r of S.pool.filter(act)) {
-    if (r.stage === "Buffing") add(r.timestamp, "BUFFING", r.qtyInput, r.qtyOk);
-    else if (r.stage === "Basecoat") add(r.timestamp, "BASECOAT", r.qtyInput, r.qtyOk);
-    else if (r.stage === "Decal") add(r.timestamp, decal(solidDecals.has(r.key)), r.qtyInput, r.qtyOk);
+    if (r.stage === "Buffing") add(r.timestamp, "BUFFING", r.qtyInput, 0);
+    else if (r.stage === "Basecoat") add(r.timestamp, "BASECOAT", r.qtyInput, 0);
+    else if (r.stage === "Decal") add(r.timestamp, decal(solidDecals.has(r.key)), r.qtyInput, 0);
   }
+  // OK dihitung pada tanggal lolosnya.
+  for (const o of poolOutput(S)) add(o.timestamp, o.stage === "Buffing" ? "BUFFING" : o.stage === "Basecoat" ? "BASECOAT" : decal(solidDecals.has(o.key)), 0, o.qty);
   const early: string[] = [P.BUFFING, P.BASECOAT, P.DECAL];
   for (const r of S.prod.filter(act)) {
     // Riwayat Buffing-Decal per PO hasil alokasi sudah dihitung dari stok bersama.

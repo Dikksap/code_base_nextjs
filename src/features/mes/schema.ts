@@ -149,8 +149,25 @@ export const reworkStepInputSchema = z.object({
   tanggal,
 });
 
+export const checkInputSchema = z.object({
+  stage: z.enum(["Buffing", "Basecoat", "Decal"]),
+  key: z.string(),
+  operatorId: idStr("Operator"),
+  qtyPass: qtyNonNeg("Lolos"),
+  qtyRework: qtyNonNeg("Rework"),
+  qtyScrap: qtyNonNeg("Scrap"),
+  causeProc: optStr,
+  targetProc: optStr,
+  reason: optStr,
+  handling: optStr,
+  scrapReason: optStr,
+  scrapHandling: optStr,
+  note: optStr,
+  tanggal,
+});
+
 export const cancelInputSchema = z.object({
-  kind: z.enum(["prod", "mov", "qc", "ship", "rsh", "rwstep"]),
+  kind: z.enum(["prod", "mov", "qc", "ship", "rsh", "rwstep", "check"]),
   recordId: idStr("Transaksi"),
   reason: idStr("Alasan pembatalan"),
 });

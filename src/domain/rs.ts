@@ -20,7 +20,8 @@ export function cardCheck(d: ReasonInput, stage: string, rework: number, errs: s
   if (!(rework > 0)) return;
   const lines = d.reworkLines ?? [{ causeProc: d.reworkCause, targetProc: d.reworkTarget }];
   if (!lines.some((l) => l.causeProc || l.targetProc)) return;
-  const pid = rejectPid(stage), allowed = workProcs(pid);
+  // Basecoat/Decal hanya menolak lewat pemeriksaan terima, bukan lewat input produksi.
+  const pid = stage === 'Basecoat' || stage === 'Decal' ? '' : rejectPid(stage), allowed = workProcs(pid);
   if (!pid) errs.push('Rework hanya dicatat dari Topcoat, Assembly, QC 1, atau QC 2.');
   else if (lines.some((l) => !allowed.includes(l.causeProc ?? '') || (l.targetProc && !allowed.includes(l.targetProc))))
     errs.push('Divisi penyebab/tujuan tidak berlaku untuk titik tolakan ini.');

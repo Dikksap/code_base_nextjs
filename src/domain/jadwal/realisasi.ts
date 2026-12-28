@@ -1,3 +1,4 @@
+import { poolOutput } from "../pool";
 import { P } from "../config";
 import type { Snapshot } from "../types";
 import { act, byId } from "../util";
@@ -49,7 +50,7 @@ export function actualByDay(S: Snapshot): Map<string, PerStage> {
     if (!row) out.set(day, (row = zeroStages()));
     row[stage] += qty;
   };
-  for (const r of S.pool.filter(act)) if (r.stage !== "Topcoat") add(r.timestamp, r.stage, r.qtyOk);
+  for (const o of poolOutput(S)) add(o.timestamp, o.stage, o.qty);
   for (const r of S.prod.filter(act)) {
     if (r.processId === P.TOPCOAT) add(r.timestamp, "Topcoat", r.qtyOk);
     if (r.processId === P.ASSEMBLY) add(r.timestamp, "Assembly", r.qtyOk);

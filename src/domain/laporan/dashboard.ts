@@ -4,7 +4,7 @@ import type { Capacity } from "../jadwal/kapasitas";
 import { dailyRows, demand, STAGES, stageStatus, type DayRow } from "../jadwal/realisasi";
 import { addDays, jakartaDay } from "../jadwal/tanggal";
 import { ledger } from "../ledger";
-import { poolStock, poolUnits } from "../pool";
+import { poolHeld, poolStock, poolUnits } from "../pool";
 import { rsStatus } from "../rs";
 import type { Snapshot } from "../types";
 import { act, byId, sum } from "../util";
@@ -30,7 +30,7 @@ export function dashboard(S: Snapshot, f: DashboardFilter, downtime: { day: stri
   const prod = prodAll.filter((r) => inRange(r.timestamp, f));
   const qc = mine(S.qc).filter((r) => inRange(r.timestamp, f));
   const ledgers = pos.map((po) => ledger(S, po.id));
-  const pool = poolStock(S.pool);
+  const pool = poolStock(S);
 
   const target = sum(pos.filter((p) => p.status !== "Cancelled" && p.status !== "Draft"), (p) => p.target);
   const fg = sum(fgAll.filter((r) => inRange(r.timestamp, f)), (r) => r.qtyFg);
@@ -45,7 +45,7 @@ export function dashboard(S: Snapshot, f: DashboardFilter, downtime: { day: stri
   const kpi = {
     target, fg,
     /* Stok bersama belum atas nama PO, jadi hanya ikut bila tidak difilter per PO/produk. */
-    wip: sum(ledgers, (l) => l.wip) + (byAttr ? 0 : poolUnits(pool)),
+    wip: sum(ledgers, (l) => l.wip) + (byAttr ? 0 : poolUnits(pool) + poolHeld(S)),
     achievement: target ? fg / target : 0,
     quality: checked ? good / checked : 0,
     downtime: sum(downtime.filter((d) => (!f.from || d.day >= f.from) && (!f.to || d.day <= f.to)), (d) => d.minutes),
@@ -66,7 +66,8 @@ export function dashboard(S: Snapshot, f: DashboardFilter, downtime: { day: stri
   });
 
   const poolWip: Record<string, number> = byAttr ? {} : {
-    Buffing: pool.buf, Basecoat: sum(Object.values(pool.cat), (v) => v), Decal: sum(Object.values(pool.decal), (v) => v),
+    Buffing: pool.buf + poolHeld(S, "Buffing"), Basecoat: sum(Object.values(pool.cat), (v) => v) + poolHeld(S, "Basecoat"),
+    Decal: sum(Object.values(pool.decal), (v) => v) + poolHeld(S, "Decal"),
   };
   const wip = [
     ...WIP_STAGES.map((s) => ({ stage: s.label as string, qty: sum(ledgers, (l) => l.bal[s.pid] ?? 0) + (poolWip[s.label] ?? 0) })),

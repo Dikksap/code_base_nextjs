@@ -14,8 +14,8 @@ import { loadSnapshotDb } from "@/features/mes/queries";
 
 export const metadata = { title: "Stok Bersama — MES" };
 
-const HEAD = ["Status", "Ready (menunggu)", "Sudah keluar", "Hasil OK", "Masuk", "Reject"];
-const cells = (l: PoolLine) => [poolStatus(l), l.waiting, l.out, l.ok, l.input, l.scrap];
+const HEAD = ["Status", "Ready (menunggu)", "Sudah keluar", "Hasil OK", "Masuk", "Reject", "Belum lolos"];
+const cells = (l: PoolLine) => [poolStatus(l), l.waiting, l.out, l.ok, l.input, l.scrap, l.held];
 
 export default function StokBersamaPage() {
   return (
@@ -27,7 +27,7 @@ export default function StokBersamaPage() {
 
 async function StokBersamaContent() {
   const S = await loadSnapshotDb();
-  const report = poolWipReport(S.pool);
+  const report = poolWipReport(S);
   const recent: PoolRowView[] = [...S.pool]
     .reverse()
     .slice(0, 30)
@@ -53,7 +53,7 @@ async function StokBersamaContent() {
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[...report.stages.map((l) => ({ label: `Ready setelah ${l.label}`, value: l.waiting, hint: `${num(l.out)} sudah keluar` })),
-          { label: "Total ready", value: report.total, hint: "unit di stok bersama" }].map((t) => (
+          { label: "Total ready", value: report.stages.reduce((t, l) => t + l.waiting, 0), hint: "unit siap dipakai" }].map((t) => (
           <Card key={t.label} className="p-4">
             <p className="text-sm font-medium text-muted-foreground">{t.label}</p>
             <p className="mt-1 text-2xl font-semibold tracking-tight">{num(t.value)}</p>

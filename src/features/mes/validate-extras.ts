@@ -163,7 +163,7 @@ export function validatePoolEntry(d: PoolInput, S: Snapshot, ctx: Ctx): Check {
   else if (!op.active) errs.push(`Operator ${d.operatorId} tidak aktif.`);
   if (errs.length) return { ok: false, errors: errs };
 
-  const st = poolStock(S.pool);
+  const st = poolStock(S);
   const need = num(d.qtyInput);
   if (d.stage === "Basecoat" && need > st.buf) {
     errs.push(`Qty_Input (${need}) melebihi stok Buffing yang tersedia (${st.buf}).`);

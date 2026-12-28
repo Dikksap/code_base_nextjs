@@ -4,7 +4,8 @@ import { GROUP_SIZE, NEXT, P, PO_OPEN, QC_PROC } from "@/domain/config";
 import { diffDays, jakartaDay } from "@/domain/jadwal/tanggal";
 import { STAGES, dailyRows, stageStatus } from "@/domain/jadwal/realisasi";
 import { ledger } from "@/domain/ledger";
-import { cardLots, isCard } from "@/domain/rework";
+import { poolOrigin, poolRejectedAt } from "@/domain/pool";
+import { cardLots, isCard, isPoolCard, rejectPid } from "@/domain/rework";
 import { colorLabel, labelAt } from "@/domain/rs";
 import type { StageTarget } from "@/domain/stage";
 import type { Snapshot } from "@/domain/types";
@@ -219,6 +220,10 @@ export interface ReworkQueueItem {
   causeProc: string;
   firstAt: Date;
   ageDays: number;
+  /** Kartu dari pemeriksaan stok bersama (belum atas nama PO). */
+  pool: boolean;
+  /** Kartu stok bersama yang sedang di divisi pemeriksa: diperiksa ulang, bukan dikerjakan. */
+  inspection: boolean;
   /** Pilihan ukuran; hanya diisi untuk Assembly. */
   sizes: string[];
 }
@@ -238,8 +243,9 @@ export function reworkQueue(S: Snapshot, proc: string, now: Date): ReworkQueueIt
         .filter((l) => l.proc === proc)
         .map((l) => ({
           cardId: card.id, round: l.round, qty: l.qty, poId: card.poId, productId: card.productId,
-          origin: `${card.poId} · ${colorLabel(S, card.productId)}`,
-          rejectStage: card.stage, causeProc: card.causeProc!, firstAt: card.timestamp,
+          pool: isPoolCard(card), inspection: isPoolCard(card) && proc === rejectPid(card.stage),
+          origin: isPoolCard(card) ? poolOrigin(S, card) : `${card.poId} · ${colorLabel(S, card.productId)}`,
+          rejectStage: isPoolCard(card) ? poolRejectedAt(S, card) : card.stage, causeProc: card.causeProc!, firstAt: card.timestamp,
           ageDays: Math.max(0, diffDays(jakartaDay(now), jakartaDay(card.timestamp))),
           sizes: proc === P.ASSEMBLY ? sizesOf(card.productId) : [],
         })),

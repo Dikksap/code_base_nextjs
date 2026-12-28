@@ -73,8 +73,8 @@ export function StageForm({ proc, options, reasons, target }: { proc: string; op
   const ok = toNum(qty) - rw - sc;
 
   const available = options.pickLabel ? choice?.tersedia : options.sisa;
-  // Decal: scrap tidak mengurangi kebutuhan PO, jadi batasnya berlaku pada hasil OK (stok dicek server).
-  const limited = proc === "P03" ? ok : toNum(qty);
+  // Scrap tidak mengurangi kebutuhan PO: Buffing dan Decal dibatasi pada yang tidak dibuang (stok dicek server).
+  const limited = proc === "P01" || proc === "P03" ? toNum(qty) - sc : toNum(qty);
   const over = available !== undefined && limited > available;
   const targetLeft = target ? Math.max(0, target.daily - target.dailyActual) : 0;
   const qtyHint = [

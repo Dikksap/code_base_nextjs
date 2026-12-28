@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import {
   cancelInputSchema,
+  checkInputSchema,
   colorInputSchema,
   firstZodErrors,
   movementInputSchema,
@@ -25,6 +26,7 @@ import { resetTransactionData } from "./reset";
 import { loadSnapshot, persistAudit } from "./snapshot";
 import {
   cancelTx,
+  submitCheckTx,
   submitMovementTx,
   submitPenangananTx,
   submitReworkStepTx,
@@ -126,6 +128,18 @@ export async function submitReworkStepAction(input: unknown): Promise<MesActionR
   if (!parsed.success) return fail(firstZodErrors(parsed.error));
   try {
     return done(await submitReworkStepTx(parsed.data, user.email));
+  } catch (e) {
+    return dbError(e);
+  }
+}
+
+export async function submitCheckAction(input: unknown): Promise<MesActionResult> {
+  const user = await requireUser();
+  if (!user) return fail([SESSION_MSG]);
+  const parsed = checkInputSchema.safeParse(input);
+  if (!parsed.success) return fail(firstZodErrors(parsed.error));
+  try {
+    return done(await submitCheckTx(parsed.data, user.email));
   } catch (e) {
     return dbError(e);
   }

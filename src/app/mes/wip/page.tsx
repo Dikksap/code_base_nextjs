@@ -11,7 +11,7 @@ import { Page, Report } from "@/features/laporan/report";
 
 export const metadata = { title: "WIP Monitoring — MES" };
 
-const lines = (rows: PoolLine[]) => rows.map((l) => [l.label, l.input, l.ok, l.scrap, l.out, l.waiting]);
+const lines = (rows: PoolLine[]) => rows.map((l) => [l.label, l.input, l.ok, l.scrap, l.out, l.waiting, l.held]);
 
 /** Latar sel makin pekat bila barang yang tertahan makin banyak; angka tetap ditulis. */
 const heat = (v: number, max: number) => (v > 0 ? { background: `color-mix(in oklab, var(--primary) ${8 + Math.round((v / max) * 27)}%, transparent)` } : undefined);
@@ -33,7 +33,7 @@ export default function WipPage() {
 async function WipContent() {
   const { S } = await loadPlanning();
   const byPo = wipByPo(S);
-  const pool = poolWipReport(S.pool);
+  const pool = poolWipReport(S);
   const poWip = byPo.reduce((t, r) => t + r.total, 0);
   const rework = byPo.reduce((t, r) => t + r.reworkOpen, 0);
 
@@ -41,7 +41,7 @@ async function WipContent() {
   const stations = [
     ...WIP_STAGES.map((s, i) => {
       const held = byPo.reduce((t, r) => t + r.stages[i]!, 0);
-      const stock = i < 3 ? pool.stages[i]!.waiting : 0;
+      const stock = i < 3 ? pool.stages[i]!.waiting + pool.stages[i]!.held : 0;
       return {
         label: s.label, qty: held + stock,
         hint: i === 0 ? "menunggu Basecoat" : i === 1 ? "menunggu Decal" : i === 2 ? "menunggu Topcoat" : "atas nama PO",
@@ -55,7 +55,7 @@ async function WipContent() {
   const closed = byPo.filter((r) => !open.includes(r));
   const cellMax = Math.max(1, ...open.flatMap((r) => r.stages));
   const problem = pool.check !== "OK" || byPo.some((r) => r.check !== "OK");
-  const poolHead = ["Masuk (input)", "Hasil OK", "Reject", "Sudah keluar", "WIP saat ini"];
+  const poolHead = ["Masuk (input)", "Hasil OK", "Reject", "Sudah keluar", "Siap dipakai", "Belum lolos"];
 
   return (
     <Page>
@@ -146,7 +146,7 @@ async function WipContent() {
           />
           <Report title="Stok bersama per tahap" csv="stok-bersama" head={["Tahap", ...poolHead]} rows={lines(pool.stages)} description={`Total WIP stok bersama ${num(pool.total)}. Cek rincian: ${pool.check}.`} />
           <Report title="Rincian Basecoat per cat dasar" head={["Cat dasar", ...poolHead]} rows={lines(pool.baseCoats)} />
-          <Report title="Rincian Decal per kelompok decal" head={["Kelompok decal", "Cat dasar", ...poolHead]} rows={pool.decalGroups.map((l) => [l.label, l.extra ?? "-", l.input, l.ok, l.scrap, l.out, l.waiting])} />
+          <Report title="Rincian Decal per kelompok decal" head={["Kelompok decal", "Cat dasar", ...poolHead]} rows={pool.decalGroups.map((l) => [l.label, l.extra ?? "-", l.input, l.ok, l.scrap, l.out, l.waiting, l.held])} />
         </div>
       </details>
     </Page>

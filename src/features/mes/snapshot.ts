@@ -4,6 +4,7 @@ import type { AuditEntry } from "@/domain/engine";
 import type {
   FgRow,
   MovRow,
+  PoolCheckRow,
   PoolRow,
   PoStatus,
   ProdRow,
@@ -61,7 +62,7 @@ export const toPrismaQcStage = (s: QcStage) => QC_TO_PRISMA[s];
 /* ---------- Muat snapshot ---------- */
 
 export async function loadSnapshot(db: MesClient): Promise<Snapshot> {
-  const [products, processes, operators, pos, prod, mov, qc, fg, ship, rs, rsh, pool, rws] =
+  const [products, processes, operators, pos, prod, mov, qc, fg, ship, rs, rsh, pool, rws, checks] =
     await Promise.all([
       db.product.findMany(),
       db.process.findMany(),
@@ -76,6 +77,7 @@ export async function loadSnapshot(db: MesClient): Promise<Snapshot> {
       db.handlingHistory.findMany({ orderBy: { at: "asc" } }),
       db.sharedStock.findMany({ orderBy: { at: "asc" } }),
       db.reworkStep.findMany({ orderBy: [{ at: "asc" }, { id: "asc" }] }),
+      db.poolCheck.findMany({ orderBy: [{ at: "asc" }, { id: "asc" }] }),
     ]);
 
   return {
@@ -155,6 +157,13 @@ export async function loadSnapshot(db: MesClient): Promise<Snapshot> {
       (r): PoolRow => ({
         id: r.id, timestamp: r.at, stage: r.stage as PoolRow["stage"], key: r.key, baseCoat: r.baseCoat,
         qtyInput: r.qtyInput, qtyOk: r.qtyOk, qtyScrap: r.qtyScrap, operatorId: r.operatorId,
+        note: r.note, status: r.status as Status, needsCheck: r.needsCheck,
+      }),
+    ),
+    checks: checks.map(
+      (r): PoolCheckRow => ({
+        id: r.id, timestamp: r.at, stage: r.stage as PoolCheckRow["stage"], key: r.key, baseCoat: r.baseCoat,
+        qtyPass: r.qtyPass, qtyRework: r.qtyRework, qtyScrap: r.qtyScrap, operatorId: r.operatorId,
         note: r.note, status: r.status as Status,
       }),
     ),
@@ -270,6 +279,15 @@ export async function persistDelta(
       data: {
         id: r.id, at: r.timestamp, stage: r.stage, key: r.key, baseCoat: r.baseCoat,
         qtyInput: r.qtyInput, qtyOk: r.qtyOk, qtyScrap: r.qtyScrap, operatorId: r.operatorId,
+        note: r.note, status: r.status, needsCheck: r.needsCheck ?? false,
+      },
+    });
+  }
+  for (const r of newRows(before.checks, after.checks)) {
+    await tx.poolCheck.create({
+      data: {
+        id: r.id, at: r.timestamp, stage: r.stage, key: r.key, baseCoat: r.baseCoat,
+        qtyPass: r.qtyPass, qtyRework: r.qtyRework, qtyScrap: r.qtyScrap, operatorId: r.operatorId,
         note: r.note, status: r.status,
       },
     });
@@ -284,6 +302,7 @@ export async function persistDelta(
   await persistStatusChanges(tx.shipment, before.ship, after.ship);
   await persistStatusChanges(tx.sharedStock, before.pool, after.pool);
   await persistStatusChanges(tx.reworkStep, before.rws, after.rws);
+  await persistStatusChanges(tx.poolCheck, before.checks, after.checks);
 
   const beforePo = new Map(before.pos.map((p) => [p.id, p]));
   for (const po of after.pos) {

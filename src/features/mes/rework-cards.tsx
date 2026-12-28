@@ -23,7 +23,7 @@ export function ReworkCards({ cards, steps }: { cards: OpenCard[]; steps: Rework
               {cards.map((c) => (
                 <tr key={c.id} className="border-t">
                   <td className={cell}>{c.id}</td>
-                  <td className={cell}>{c.poId}</td>
+                  <td className={cell}>{c.poId || "Stok bersama"}</td>
                   <td className={cell}>{c.label}</td>
                   <td className={cell}>{c.rejectStage}</td>
                   <td className={cell}>{c.lots.map((l) => `${procName(l.proc)} ${l.qty} pcs`).join(", ")}</td>

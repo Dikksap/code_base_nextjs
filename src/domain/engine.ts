@@ -1,7 +1,8 @@
+import { checkCards, planCheck, poolShortfall, type CheckInput } from './check';
 import { DUP_WINDOW_MIN, ID_PREFIX, P, PO_OPEN, QC_SOURCE_PROC } from './config';
 import { jakartaDay } from './jadwal/tanggal';
 import { cloneSnap, ledger, ledgerDelta, newErrors, nextPoStatus } from './ledger';
-import { cardLots, cardTotals, isCard, rejectPid, workProcs } from './rework';
+import { cardLots, cardTotals, isCard, isPoolCard, rejectPid, workProcs } from './rework';
 import { autoFromReturn, buildRsRows, cardCheck, productLabel, rsCheck, validatePenanganan } from './rs';
 import type { Ctx, FgRow, MovRow, ProdRow, QcRow, ReasonInput, ReworkStepRow, RsRow, RshRow, Snapshot } from './types';
 import { act, byId, effectiveNow, isInt, num } from './util';
@@ -112,6 +113,35 @@ export class MesEngine {
     return { ok: true, id, errors: [], message: `Tersimpan: ${q} unit ${v.rs!.kind.toLowerCase()} selesai ditangani (${String(d.result).trim()}). Sisa ${v.left! - q} unit.` };
   }
 
+  /** Pemeriksaan terima stok bersama. */
+  submitCheck(d: CheckInput): Result {
+    const ctx = this.ctxFor(d.tanggal); if (!ctx) return fail([`Tanggal tidak valid: ${d.tanggal}. Pilih tanggal dari kalender.`]);
+    const plan = planCheck(this.S, d, ctx.now);
+    if (!('row' in plan)) return fail(plan.errors);
+    this.S.checks.push(plan.row);
+    this.S.rs.push(...plan.rs);
+    return { ok: true, id: plan.row.id, errors: [], message: `Tersimpan: ${plan.row.id}` };
+  }
+
+  private cancelCheck(id: string, reason: string): Result {
+    const S = this.S;
+    const row = S.checks.find((c) => c.id === id);
+    if (!row || !act(row)) return fail([`riwayat ${id} tidak ditemukan atau sudah dibatalkan.`]);
+    const cards = checkCards(S, id);
+    const steps = S.rws.filter((s) => act(s) && cards.includes(s.cardId));
+    if (steps.length) return fail([`Batalkan langkah rework-nya dulu (${steps.map((s) => s.id).join(', ')}).`]);
+    const apply = (C: Snapshot) => {
+      C.checks.forEach((c) => { if (c.id === id) c.status = 'VOID'; });
+      const rs = C.rs.filter((r) => r.refId === id).map((r) => r.id);
+      C.rsh.forEach((h) => { if (rs.includes(h.rsId)) h.status = 'VOID'; });
+      C.rs.forEach((r) => { if (rs.includes(r.id)) r.status = 'VOID'; });
+    };
+    if (poolShortfall(S, cloneSnap(S), apply)) return fail(['Hasil lolos pemeriksaan ini sudah dipakai divisi berikutnya, tidak bisa dibatalkan.']);
+    apply(S);
+    this.audit.push({ at: this.clock(), action: 'CANCEL', record: id, reason, detail: 'Status AKTIF -> VOID' });
+    return { ok: true, errors: [], message: `${id} dibatalkan.` };
+  }
+
   /** Catat pengerjaan satu kartu rework di satu divisi; di titik tolakan, unit yang lolos kembali ke alur biasa. */
   submitReworkStep(d: ReworkStepInput): Result {
     const ctx = this.ctxFor(d.tanggal); if (!ctx) return fail([`Tanggal tidak valid: ${d.tanggal}. Pilih tanggal dari kalender.`]);
@@ -119,7 +149,8 @@ export class MesEngine {
     if (!card) return fail(['Kartu rework tidak ditemukan atau sudah dibatalkan.']);
     const v = this.checkReworkStep(d, card, ctx); if (v.errors.length) return fail(v.errors);
 
-    const S = this.S, before = ledger(S, card.poId).errors;
+    // Kartu stok bersama belum atas nama PO: tidak ada ledger, baris keluar, atau status PO.
+    const S = this.S, pool = isPoolCard(card), before = pool ? [] : ledger(S, card.poId).errors;
     const tables: unknown[][] = [S.prod, S.mov, S.qc, S.fg, S.rs, S.rws];
     const mark = tables.map((t) => t.length);
     const id = fmt(ID_PREFIX.rws, maxSuffix(S.rws) + 1);
@@ -131,10 +162,12 @@ export class MesEngine {
     };
     S.rws.push(step);
     if (step.qtyScrap) {
-      this.logRs({ stage: byId(S.processes, d.proc)?.name ?? d.proc, poId: card.poId, batchId: card.batchId, productId: v.productId || card.productId, refId: id, rework: 0, scrap: step.qtyScrap, note: d.note, operatorId: d.operatorId, reasons: { scrapReason: d.scrapReason, scrapHandling: d.scrapHandling } }, ctx);
+      // Scrap saat diperiksa dibebankan ke divisi penyebab.
+      const scrapAt = pool && d.proc === rejectPid(card.stage) ? card.causeProc! : d.proc;
+      this.logRs({ stage: byId(S.processes, scrapAt)?.name ?? scrapAt, poId: card.poId, batchId: card.batchId, productId: v.productId || card.productId, refId: id, rework: 0, scrap: step.qtyScrap, note: d.note, operatorId: d.operatorId, reasons: { scrapReason: d.scrapReason, scrapHandling: d.scrapHandling } }, ctx);
     }
-    if (step.qtyOk && d.proc === rejectPid(card.stage)) this.exitCard(card, step, ctx);
-    const broken = newErrors(before, ledger(S, card.poId).errors);
+    if (step.qtyOk && !pool && d.proc === rejectPid(card.stage)) this.exitCard(card, step, ctx);
+    const broken = pool ? [] : newErrors(before, ledger(S, card.poId).errors);
     if (broken.length) { tables.forEach((t, i) => { t.length = mark[i]!; }); return fail(broken); }
     this.refresh(card.poId);
     return { ok: true, id, errors: [], message: `Tersimpan: ${id}` };
@@ -152,12 +185,14 @@ export class MesEngine {
     if (!op) errs.push(`Operator_ID tidak valid: ${d.operatorId}`);
     else if (!op.active) errs.push(`Operator ${op.id} tidak aktif.`);
     else if (op.processId !== d.proc) errs.push(`Operator ${op.id} bertugas di ${op.processId}, bukan ${d.proc}.`);
+    const pool = isPoolCard(card), checking = d.proc === rejectPid(card.stage);
     const po = byId(S.pos, card.poId);
-    if (!po || !(PO_OPEN as readonly string[]).includes(po.status)) errs.push(`PO ${card.poId} tidak menerima transaksi baru (harus Released/In Progress).`);
-    const earlier = workProcs(d.proc);
+    if (!pool && (!po || !(PO_OPEN as readonly string[]).includes(po.status))) errs.push(`PO ${card.poId} tidak menerima transaksi baru (harus Released/In Progress).`);
+    const earlier = workProcs(d.proc).filter((w) => !pool || w < d.proc);
     if (d.qtyRework && d.qtySendBack) errs.push('Rework lagi dan kirim mundur disimpan terpisah.');
     else if (d.qtyRework) {
-      if (!INSPECTS.includes(d.proc)) errs.push('Rework lagi hanya dari Topcoat, Assembly, QC 1, atau QC 2.');
+      if (pool && !checking) errs.push('Rework lagi hanya saat diperiksa ulang.');
+      else if (!pool && !INSPECTS.includes(d.proc)) errs.push('Rework lagi hanya dari Topcoat, Assembly, QC 1, atau QC 2.');
       else if (!earlier.includes(d.causeProc ?? '') || !earlier.includes(d.targetProc ?? '')) errs.push('Divisi penyebab/tujuan tidak berlaku untuk titik tolakan ini.');
       if (!d.reason) errs.push('Pilih alasan rework.');
       if (!d.handling) errs.push('Pilih cara penanganan rework.');
@@ -201,7 +236,7 @@ export class MesEngine {
   }
 
   /** Batalkan transaksi (tanpa menghapus baris): alasan wajib, tidak boleh merusak konsistensi, riwayat ikut dibatalkan. */
-  cancel(kind: 'prod' | 'mov' | 'qc' | 'ship' | 'rsh' | 'rwstep', recordId: string, reason: string): Result {
+  cancel(kind: 'prod' | 'mov' | 'qc' | 'ship' | 'rsh' | 'rwstep' | 'check', recordId: string, reason: string): Result {
     if (!reason || !String(reason).trim()) return fail(['alasan pembatalan wajib diisi.']);
     const S = this.S, at = this.clock();
     if (kind === 'rsh') {
@@ -211,6 +246,7 @@ export class MesEngine {
       h.status = 'VOID'; this.audit.push({ at, action: 'CANCEL', record: recordId, reason: String(reason).trim(), detail: `Status AKTIF -> VOID; RS=${h.rsId}` });
       return { ok: true, errors: [], message: `${recordId} dibatalkan.` };
     }
+    if (kind === 'check') return this.cancelCheck(recordId, String(reason).trim());
     if (kind === 'rwstep') return this.cancelReworkStep(recordId, String(reason).trim());
     const rows = (kind === 'prod' ? S.prod : kind === 'mov' ? S.mov : kind === 'qc' ? S.qc : S.ship) as { id: string; status: string; poId: string }[];
     const t = rows.find((x) => x.id === recordId);
@@ -274,8 +310,12 @@ export class MesEngine {
       off(C.rsh, (r) => scrap.includes(r.rsId));
       off(C.rs, (r) => scrap.includes(r.id));
     };
-    const delta = ledgerDelta(S, apply, card.poId);
-    if (delta.errors.length) return { ok: false, errors: delta.errors, message: `DITOLAK: pembatalan membuat data tidak konsisten. Batalkan transaksi turunan terlebih dulu.\n- ${delta.errors.join('\n- ')}` };
+    if (isPoolCard(card)) {
+      if (poolShortfall(S, cloneSnap(S), apply)) return fail(['Hasil lolos langkah ini sudah dipakai divisi berikutnya, tidak bisa dibatalkan.']);
+    } else {
+      const delta = ledgerDelta(S, apply, card.poId);
+      if (delta.errors.length) return { ok: false, errors: delta.errors, message: `DITOLAK: pembatalan membuat data tidak konsisten. Batalkan transaksi turunan terlebih dulu.\n- ${delta.errors.join('\n- ')}` };
+    }
     const rows = () => [...S.qc, ...S.prod, ...S.mov, ...S.fg, ...S.rs, ...S.rsh];
     const live = rows().filter(act);
     apply(S);

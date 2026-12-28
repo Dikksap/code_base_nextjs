@@ -1,6 +1,7 @@
 import { P } from "../config";
 import { ledger } from "../ledger";
-import type { PoolRow, Snapshot } from "../types";
+import { poolHeld, poolOutput, poolRejects } from "../pool";
+import type { PoolRow, PoolStage, Snapshot } from "../types";
 import { act, sum } from "../util";
 
 export const WIP_STAGES = [
@@ -29,30 +30,33 @@ export function wipByPo(S: Snapshot): WipRow[] {
   });
 }
 
-export interface PoolLine { label: string; extra?: string; input: number; ok: number; scrap: number; out: number; waiting: number }
+/** `waiting` = sudah lolos dan siap dipakai; `held` = belum diperiksa atau sedang di-rework. */
+export interface PoolLine { label: string; extra?: string; input: number; ok: number; scrap: number; out: number; waiting: number; held: number }
 
-export function poolWipReport(rows: PoolRow[]) {
-  const live = rows.filter(act);
+export function poolWipReport(S: Snapshot) {
+  const live = S.pool.filter(act), passed = poolOutput(S), rejects = poolRejects(S);
   const at = (stage: string, key?: string) => live.filter((r) => r.stage === stage && (key === undefined || r.key === key));
-  const line = (label: string, own: PoolRow[], out: number, extra?: string): PoolLine => {
-    const ok = sum(own, (r) => r.qtyOk);
-    return { label, extra, input: sum(own, (r) => r.qtyInput), ok, scrap: sum(own, (r) => r.qtyScrap), out, waiting: ok - out };
+  const line = (stage: PoolStage, label: string, key: string | undefined, own: PoolRow[], out: number, extra?: string): PoolLine => {
+    const ok = sum(passed.filter((o) => o.stage === stage && (key === undefined || o.key === key)), (o) => o.qty);
+    // Rincian per kunci hanya memuat scrap pengerjaan sendiri; total tahap memuat semua tolakan.
+    const scrap = key === undefined ? sum(rejects.filter((r) => r.stage === stage), (r) => r.scrap) : sum(own, (r) => r.qtyScrap);
+    return { label, extra, input: sum(own, (r) => r.qtyInput), ok, scrap, out, waiting: ok - out, held: poolHeld(S, stage, key) };
   };
   const inputOf = (list: PoolRow[]) => sum(list, (r) => r.qtyInput);
   const stages = [
-    line("Buffing", at("Buffing"), inputOf(at("Basecoat"))),
-    line("Basecoat", at("Basecoat"), inputOf(at("Decal"))),
-    line("Decal", at("Decal"), inputOf(at("Topcoat"))),
+    line("Buffing", "Buffing", undefined, at("Buffing"), inputOf(at("Basecoat"))),
+    line("Basecoat", "Basecoat", undefined, at("Basecoat"), inputOf(at("Decal"))),
+    line("Decal", "Decal", undefined, at("Decal"), inputOf(at("Topcoat"))),
   ];
   const keys = (list: (string | undefined)[]) => [...new Set(list)].filter((k): k is string => !!k);
   const baseCoats = keys([...at("Basecoat").map((r) => r.key), ...at("Decal").map((r) => r.baseCoat)])
-    .map((k) => line(k, at("Basecoat", k), inputOf(at("Decal").filter((r) => r.baseCoat === k))));
+    .map((k) => line("Basecoat", k, k, at("Basecoat", k), inputOf(at("Decal").filter((r) => r.baseCoat === k))));
   const decalGroups = keys([...at("Decal"), ...at("Topcoat")].map((r) => r.key))
-    .map((k) => line(k, at("Decal", k), inputOf(at("Topcoat", k)), at("Decal", k)[0]?.baseCoat));
+    .map((k) => line("Decal", k, k, at("Decal", k), inputOf(at("Topcoat", k)), at("Decal", k)[0]?.baseCoat));
   const matches = (lines: PoolLine[], stage: PoolLine) => sum(lines, (l) => l.waiting) === stage.waiting;
   return {
     stages, baseCoats, decalGroups,
-    total: sum(stages, (s) => s.waiting),
+    total: sum(stages, (s) => s.waiting + s.held),
     check: matches(baseCoats, stages[1]!) && matches(decalGroups, stages[2]!) ? "OK" : "SELISIH",
   };
 }

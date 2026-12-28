@@ -29,12 +29,15 @@ import {
   LogOut,
   Menu,
   PackageCheck,
+  Printer,
+  ScanBarcode,
   ScrollText,
   RotateCcw,
   Settings2,
   ShieldCheck,
   Truck,
   type LucideIcon,
+  MapPinned,
 } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
@@ -56,6 +59,7 @@ const GROUPS: { label: string; adminOnly?: boolean; items: NavItem[] }[] = [
     items: [
       { href: "/mes", label: "Dashboard", icon: LayoutDashboard },
       { href: "/mes/monitoring-hasil-produksi", label: "Monitoring Produksi", icon: Activity },
+      { href: "/mes/papan-posisi", label: "Papan Posisi", icon: MapPinned },
     ],
   },
   {
@@ -75,6 +79,8 @@ const GROUPS: { label: string; adminOnly?: boolean; items: NavItem[] }[] = [
       { href: "/mes/perpindahan", label: "Perpindahan", icon: ArrowLeftRight },
       { href: "/mes/qc", label: "Quality Control", icon: ShieldCheck },
       { href: "/mes/finished-goods", label: "Finished Goods", icon: PackageCheck },
+      { href: "/mes/scan-fg", label: "Scan Barcode FG", icon: ScanBarcode },
+      { href: "/mes/label-fg", label: "Label FG", icon: Printer },
       { href: "/mes/pengiriman", label: "Pengiriman", icon: Truck },
       { href: "/mes/rework", label: "Rework & Scrap", icon: RotateCcw },
       { href: "/mes/stok-bersama", label: "WIP Stok Bersama", icon: Boxes },
